@@ -102,6 +102,7 @@
 .record-body dd { text-align:left; }
 .receipt-block { padding:17px 20px; border:1px solid #e8e4dc; border-radius:14px; margin:12px 0 0; background:#faf9f7; }
 .receipt-block p { white-space:pre-line; margin-top:8px; }
+.receipt-block [data-office-receipt] { display:flex; margin:9px 0 4px; font-size:.86rem; }
 .admin-download { justify-content:flex-start; color:var(--wine); padding-top:12px; }
 .admin-download small { margin-left:auto; white-space:nowrap; }
 #log-clock { font-size:.84rem; }

@@ -1,7 +1,8 @@
 /*! Generated preview for file URLs. See README.md to refresh after editing lib/. */
 import face from '../assets/title.woff';
 import captions from '../assets/trailer.vtt';
-import entry from '../assets/resources/entry-guide.docx';
+import printFace from '../assets/pdf/registration.woff';
+import { setLocalPrintAssets } from '../lib/form-pdf.mjs';
 import outline from '../assets/resources/outline-guide.docx';
 import ai from '../assets/resources/ai-guide.docx';
 import dates from '../assets/resources/festival.ics';
@@ -15,7 +16,7 @@ import poster from '../assets/resources/the-next-frame.jpg';
 // A file URL is an opaque origin in Chromium, so its download attribute may be ignored.
 // Create a blob only when the user asks to save an explicitly listed public resource.
 const library = new Map([
-  ['entry-guide.docx',entry], ['outline-guide.docx',outline], ['ai-guide.docx',ai],
+  ['outline-guide.docx',outline], ['ai-guide.docx',ai],
   ['festival.ics',dates], ['golden-lotus.png',lotus], ['the-next-frame.jpg',poster],
   ['school-dark.png',schoolDark], ['school-light.png',schoolLight],
   ['iec-dark.png',iecDark], ['iec-light.png',iecLight]
@@ -34,6 +35,7 @@ document.addEventListener('click', event => {
 });
 
 const root = document.documentElement;
+setLocalPrintAssets(printFace,schoolDark);
 const font = new FontFace('Frame File', `url(${face})`, { weight:'200 900', display:'swap' });
 document.fonts.add(font);
 for (const key of ['--serif','--latin']) {

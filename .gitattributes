@@ -9,3 +9,4 @@
 *.jpg binary
 *.png binary
 assets/offline.js -diff linguist-generated=true
+assets/pdf/engine.js -diff linguist-vendored=true

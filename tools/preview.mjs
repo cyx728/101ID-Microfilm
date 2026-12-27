@@ -27,7 +27,7 @@ function proxy(req,res,path) {
     ['cross-site','same-site'].includes(req.headers['sec-fetch-site'])) return error(res,403,'请从本机网页进入。');
   // Fixed loopback destination. Do not forward arbitrary client headers, URLs, or redirects.
   const headers={origin:'http://'+host+':'+backend,'sec-fetch-site':'same-origin'};
-  for(const name of ['cookie','x-festival-request','x-festival-share','x-file-name','content-length','content-type','range']) {
+  for(const name of ['cookie','x-festival-request','x-festival-share','x-form-revision','x-file-name','content-length','content-type','range']) {
     if(req.headers[name]!==undefined) headers[name]=req.headers[name];
   }
   const up=http.request({hostname:host,port:backend,path,method:req.method,headers},reply=>{
