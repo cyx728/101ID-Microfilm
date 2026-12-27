@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+// Exercise the actual route renderers in Node. No network or real user data.
+const stub={addEventListener(){},matches(){return false},paused:false};
+globalThis.document={
+  baseURI:'https://example.invalid/festival/',
+  addEventListener(){},
+  querySelector(selector){
+    if(selector==='#modal'||selector==='#score') return stub;
+    if(selector.startsWith('meta[')) return {content:'static'};
+    return null;
+  }
+};
+globalThis.location=new URL(document.baseURI+'#/register');
+globalThis.window=stub;
+let attempts=0;
+globalThis.fetch=async()=>{attempts++;throw Error('unexpected network request')};
+globalThis.sessionStorage={getItem(){return '"guest"'}};
+globalThis.localStorage={getItem(){return '{"guest":{"profile":{"kind":"guest","id":"guest"}}}'}};
+const data=await import('../lib/data.mjs');
+const {state,canParticipate}=data;
+const pages=await import('../lib/pages.mjs');
+const {STAGES}=await import('../lib/content.mjs');
+const {profilePage}=await import('../lib/profile.mjs');
+const {adminPage}=await import('../lib/admin.mjs');
+const {home}=await import('../lib/home.mjs');
+const {previewImport}=await import('../lib/transfer.mjs');
+const forbidden=/<form[ >]|<input[ >]|<textarea[ >]|data-action="(?:example|simulate|import-guest|attach-registration|save-progress|registration-pdf)"|用示例体验|校外注册|访客登录|模拟投稿|获取验证码|data-auth="external"/;
+
+test('public entry ignores old browser identities, including registration deep links',async()=>{
+  await data.initialize();
+  assert.equal(state.user,null);
+  assert.equal(state.available,false);
+  for(const html of [home(),pages.registration(new URLSearchParams('mode=direct&track=ai&edit=old')),pages.worksPage(),profilePage(),adminPage(),pages.downloads()]) {
+    assert.doesNotMatch(html,forbidden);
+    assert.doesNotMatch(html,/undefined|\[object Object\]/);
+  }
+  assert.match(pages.registration(new URLSearchParams()),/报名须知/);
+  assert.match(pages.downloads(),/download=/);
+  assert.equal(attempts,0);
+});
+test('all public stage pages keep their task lists, dates, and five-step navigation',()=>{
+  for(const stage of STAGES) {
+    const html=pages.stagePage(stage);
+    assert.ok(html.includes(stage.date));
+    assert.ok(html.includes(stage.body));
+    for(const task of stage.tasks) assert.ok(html.includes(task.title)&&html.includes(task.detail));
+    assert.equal((html.match(/class="time-item/g)||[]).length,5);
+    assert.doesNotMatch(html,forbidden);
+  }
+});
+test('static, unsigned, external, guest, admin and temporary accounts cannot invoke participation',async()=>{
+  for(const [available,user] of [[false,{kind:'school'}],[true,null],[true,{kind:'external'}],[true,{kind:'guest'}],[true,{kind:'admin'}],[true,{kind:'school',mustChange:true}]]){
+    Object.assign(state,{available,user});
+    assert.equal(canParticipate(),false);
+    assert.doesNotMatch(pages.registration(new URLSearchParams()),forbidden);
+    assert.doesNotMatch(pages.stagePage(STAGES[2]),forbidden);
+    for(const run of [()=>data.saveProject({}),()=>data.uploadFile(),()=>data.saveStage(),()=>data.pullPriority(),()=>data.removeDraft(),()=>previewImport(),()=>data.auth('code',{}),()=>data.auth('register',{kind:'external'})]){
+      await assert.rejects(run,e=>e.status===403);
+    }
+  }
+  assert.equal(attempts,0);
+});
+test('verified school participant receives form, PDF generation and file controls',()=>{
+  Object.assign(state,{available:true,user:{id:'verified',name:'测试',kind:'school'},projects:[]});
+  globalThis.sessionStorage={getItem(){return null}};
+  assert.equal(canParticipate(),true);
+  const registration=pages.registration(new URLSearchParams());
+  assert.match(registration,/id="register-form"/);
+  assert.match(registration,/data-action="registration-pdf"/);
+  assert.doesNotMatch(registration,/type="file"/);
+  state.projects=[{id:'film',title:'合成示例',revision:1,track:'main',receipts:[],steps:{},files:[]}];
+  assert.match(pages.stagePage(STAGES[2]),/type="file"/);
+  assert.match(pages.stagePage(STAGES[3]),/data-action="attach-registration"/);
+  assert.equal(attempts,0);
+});
+test('offline bundle contains no previous login methods',()=>{
+  const bundle=readFileSync(new URL('../assets/offline.js',import.meta.url),'utf8');
+  assert.doesNotMatch(bundle,/访客登录|校外用户|获取验证码|模拟投稿|体验账号/);
+  assert.match(bundle,/报名须知/);
+});

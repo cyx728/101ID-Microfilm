@@ -82,7 +82,7 @@ const server=http.createServer({requestTimeout:2*3600000},(req,res)=>serve(req,r
 server.on('error',e=>{console.error(e.code==='EADDRINUSE'?'端口已占用，请查看已打开的前端窗口。':'前端启动失败。');process.exitCode=1;});
 server.listen(port,host,()=>{
   console.log('\n  下一帧 · 网站前端   '+origin+'/');
-  console.log('  后端未启动时使用浏览器体验模式。启动后端后，刷新本页即可连接。');
+  console.log('  后端未启动时仅可浏览公开内容。启动后端后，刷新本页即可连接。');
   console.log('  请保留此窗口，按 Ctrl+C 停止前端。\n');
   if(process.platform==='win32' && process.argv.includes('--open') && process.env.FESTIVAL_NO_OPEN!=='1'){
     const browser=spawn('rundll32.exe',['url.dll,FileProtocolHandler',origin+'/'],{windowsHide:true,detached:true,stdio:'ignore'});
