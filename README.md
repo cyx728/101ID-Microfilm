@@ -62,7 +62,7 @@ python -m http.server 4317 --bind 127.0.0.1
 
 - `lib/content.mjs` 管理活动文案、时间和下载卡片。更改日期时同步更新 `lib/pages.mjs` 的移动时间线和 `assets/resources/festival.ics`。
 - `lib/appearance.js` 在绘制前应用外观设置，`styles/appearance.css` 管理主题与导航控件。`lib/music.mjs` 负责配乐、跨标签页控制、系统媒体控件及宣传片联动。音乐文件保留在 `assets/curtain-light.mp3`。
-- `lib/form-pdf.mjs` 在浏览器排版 A4 报名表。HTTP 页面首次生成时才加载本站 `assets/pdf/` 的 pdf-lib、fontkit 与中文字体，无需外部转换服务。字体为 Noto Sans SC 的静态版本，字形按 4 字节对齐，便于嵌入子集。详见 [依赖与字体许可](assets/pdf/LICENSES.txt)。
+- `lib/form-pdf.mjs` 在浏览器排版 A4 报名表。HTTP 页面首次生成时才加载本站 `assets/pdf/` 的 pdf-lib、fontkit 与中文字体，无需外部转换服务。字体为 Noto Sans SC 的静态版本。字形按 4 字节对齐，共用轮廓的字符也有独立编号，以保留 PDF 复制和搜索时的原字。详见 [依赖与字体许可](assets/pdf/LICENSES.txt)。
 - `lib/receipt.mjs` 使用提交时保存的资料生成 UTF-8 JSON 回执，格式为 `101id-microfilm/receipt/v1`。包含作品快照、阶段、时间、勾选项目、说明与文件版本。模拟回执带有 `simulated: true` 和模拟提示。请妥善保管包含联系方式的 PDF 和回执。
 - `lib/rules.mjs` 管理各单元的材料、文件规格和任务编号。更改规则时与本地收件服务同步。
 - `lib/data.mjs` 管理模式切换。静态站不请求收件接口，也不会探测访问者的本机端口。只有本地前端或后端脚本返回的页面会使用同源 API。
