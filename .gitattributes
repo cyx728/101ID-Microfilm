@@ -1,4 +1,5 @@
 * text=auto eol=lf
+*.cmd text eol=crlf
 *.ics -text whitespace=cr-at-eol
 *.webp binary
 *.mp4 binary
