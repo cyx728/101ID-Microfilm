@@ -14,7 +14,7 @@ if (![port,backend].every(n=>Number.isInteger(n)&&n>0&&n<65536)||port===backend)
 const origin='http://'+host+':'+port;
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript',
   '.jpg':'image/jpeg','.webp':'image/webp','.png':'image/png','.woff':'font/woff','.svg':'image/svg+xml',
-  '.mp4':'video/mp4','.vtt':'text/vtt','.ics':'text/calendar; charset=utf-8','.txt':'text/plain',
+  '.mp3':'audio/mpeg','.mp4':'video/mp4','.vtt':'text/vtt','.ics':'text/calendar; charset=utf-8','.txt':'text/plain',
   '.docx':'application/vnd.openxmlformats-officedocument.wordprocessingml.document'};
 function error(res,status,message) {
   if (res.headersSent) return res.destroy();

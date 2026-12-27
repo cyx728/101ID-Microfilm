@@ -2,6 +2,7 @@
 *.cmd text eol=crlf
 *.ics -text whitespace=cr-at-eol
 *.webp binary
+*.mp3 binary
 *.mp4 binary
 *.woff binary
 *.docx binary

@@ -3,17 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#190b0b">
   <meta name="festival-service" content="static">
   <meta name="description" content="下一帧 · 北京一零一中国际部第二届微电影节。了解主竞赛、AI 影像与影像广场，跟进创作进度，报名并提交作品。">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'">
   <title>下一帧 · 北京一零一中国际部第二届微电影节</title>
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <script src="./lib/appearance.js"></script>
   <link rel="stylesheet" href="./styles/base.css">
   <link rel="stylesheet" href="./styles/home.css">
   <link rel="stylesheet" href="./styles/pages.css">
   <link rel="stylesheet" href="./styles/account.css">
+  <link rel="stylesheet" href="./styles/appearance.css">
   <script defer src="./lib/start.js"></script>
 </head>
 <body>
@@ -21,6 +23,7 @@
   <header id="header" class="site-head"></header>
   <main id="main" tabindex="-1"></main>
   <footer id="footer"></footer>
+  <audio id="score" loop preload="none" hidden src="./assets/curtain-light.mp3"></audio>
   <dialog id="modal" aria-labelledby="dialog-title"></dialog>
   <div id="messages" role="status" aria-live="polite" aria-atomic="true"></div>
   <noscript>请开启 JavaScript 以浏览电影节进程和提交作品。</noscript>

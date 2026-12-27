@@ -4,6 +4,12 @@
 
 [进入电影节](https://cyx728.github.io/101ID-Microfilm/)　·　[参赛报名](https://cyx728.github.io/101ID-Microfilm/#/register)　·　[电影节进程](https://cyx728.github.io/101ID-Microfilm/#/stage)　·　[下载中心](https://cyx728.github.io/101ID-Microfilm/#/downloads)
 
+## 浏览与配乐
+
+首页主视觉占满屏幕，滚动可切换至参赛单元、时间线和金荷奖。导航栏的太阳、显示器、月亮依次对应白天、跟随系统和黑夜。首次打开跟随系统，手动选择保存在当前浏览器。手机上点击人像即可登录或访问个人主页。
+
+网站打开时会尝试循环播放原创配乐[《光落幕起》](assets/curtain-light.mp3)。若浏览器限制有声自动播放，首次点击页面、轻触按钮或按键后会开始。点击音符播放，点击声波暂停。站内翻页可连续收听，观看宣传片或离开标签页时会暂时停播，返回后按原状态继续。
+
 ## 先试一次投稿
 
 **公开站使用模拟模式。** 可用虚构资料演练提交，页面会显示「无后端，提交仅为模拟」。模拟回执没有正式收件效力。浏览器里的账号不具备校园身份验证效力，请勿复用真实密码。
@@ -55,6 +61,7 @@ python -m http.server 4317 --bind 127.0.0.1
 ## 维护
 
 - `lib/content.mjs` 管理活动文案、时间和下载卡片。更改日期时同步更新 `lib/pages.mjs` 的移动时间线和 `assets/resources/festival.ics`。
+- `lib/appearance.js` 在绘制前应用外观设置，`styles/appearance.css` 管理主题与导航控件。`lib/music.mjs` 负责配乐、浏览器自动播放限制及宣传片联动。音乐文件保留在 `assets/curtain-light.mp3`。
 - `lib/rules.mjs` 管理各单元的材料、文件规格和任务编号。更改规则时与本地收件服务同步。
 - `lib/data.mjs` 管理模式切换。静态站不请求收件接口，也不会探测访问者的本机端口。只有本地前端或后端脚本返回的页面会使用同源 API。
 - `lib/progress.mjs` 负责草稿和任务自动保存，`lib/browser.mjs` 和 `lib/transfer.mjs` 负责浏览器存储及迁移。`lib/profile.mjs` 和 `lib/admin.mjs` 分别渲染个人与组委会页面。管理操作由本机服务验证身份。
