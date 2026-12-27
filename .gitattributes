@@ -6,3 +6,4 @@
 *.docx binary
 *.jpg binary
 *.png binary
+assets/offline.js -diff linguist-generated=true

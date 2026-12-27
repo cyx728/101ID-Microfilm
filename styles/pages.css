@@ -215,6 +215,10 @@ input:disabled,textarea:disabled,select:disabled { opacity:.65; background-color
 .file-line small,.file-ready > small { white-space:nowrap; }
 .file-line .plain { color:var(--wine); margin-left:auto; flex-shrink:0; min-width:30px; min-height:30px; }
 .file-line a:hover { color:#cf4237; }
+.file-line .withdraw { font-size:.82rem; min-height:32px; flex:none; padding-inline:3px; }
+.file-ready { flex-wrap:wrap; }
+.file-ready > .file-line { flex:1 1 225px; }
+.file-ready > small { white-space:normal; }
 .transfer { display:flex; align-items:center; gap:16px; padding:24px 0; }
 .transfer progress { width:100%; }
 .transfer span { font-variant-numeric:tabular-nums; }
@@ -309,7 +313,7 @@ progress::-moz-progress-bar { background:var(--wine); }
   .resources-grid { gap:18px; }
   .filter { font-size:.84rem; min-height:37px; padding:6px 16px; }
   .file-ready { flex-wrap:wrap; gap:6px; }
-  .file-ready > .file-line { width:100%; }
+  .file-ready > .file-line { flex-basis:100%; }
   .file-ready > small { padding-left:26px; }
   .stage-project { gap:8px; }
 }
