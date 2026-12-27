@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.ics -text whitespace=cr-at-eol
+*.webp binary
+*.mp4 binary
+*.woff binary
+*.docx binary
+*.jpg binary
+*.png binary
