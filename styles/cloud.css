@@ -70,3 +70,10 @@
 .ms-resubmit summary{cursor:pointer;font-weight:560;color:var(--red)}
 .ms-resubmit code{font-size:13px;overflow-wrap:anywhere;user-select:all;display:block;padding:9px;background:var(--paper);border-radius:8px}
 .ms-resubmit p{font-size:14px}
+
+.ms-capacity{margin:14px 0 20px;padding:15px 18px;color:var(--ink);background:var(--paper);border:1px solid var(--border);border-radius:14px;font-size:14px}
+.ms-capacity div{display:flex;align-items:center;gap:6px 18px;justify-content:space-between;flex-wrap:wrap}
+.ms-capacity progress{display:block;width:100%;height:6px;margin:12px 0 3px;accent-color:var(--red)}
+.ms-capacity small{display:block;line-height:1.65;font-size:13px;color:var(--muted);margin-top:9px}
+.ms-capacity.ms-low{background:color-mix(in srgb,#bc7825 8%,var(--paper));border-color:color-mix(in srgb,#bc7825 42%,var(--border))}
+.ms-capacity.ms-low progress{accent-color:#b46925}
