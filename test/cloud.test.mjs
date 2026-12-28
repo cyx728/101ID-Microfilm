@@ -1,3 +1,4 @@
+import './print-node.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -196,7 +197,7 @@ function tenantMock(t){
         assert.ok(who);fetchFile(u,ref,true);
         const permission=uuid();grants.push({ref,user:who.id,mail:recipient,role,permission});return {user:principal(who).user,mail:recipient,permission};
       },
-      mail:async(to,subject,text,json)=>messages.push({to,subject,text,json}),
+      mail:async(to,subject,text,json,pdf)=>messages.push({to,subject,text,json,pdfHeader:pdf?Buffer.from(pdf.subarray(0,5)).toString():''}),
       call:async(path,{method,body,missing}={})=>{
         const [,drive,id,action]=path.match(/^\/drives\/([^/]+)\/items\/([\w-]+)(.*)$/);
         const ref={drive,id};
@@ -247,24 +248,37 @@ test('private outboxes, automatic follow-up scan, archive and per-account pause'
   assert.equal(office.provision,undefined);assert.equal(a.studio.bind,undefined);
   a.studio.data.box={drive:o.drive,id:'obsolete'};
   const registration=await a.studio.project(details());
-  const delivered=await a.studio.deliver(registration.event);
+  const checkedProgress=()=>{
+    const values=[];
+    return {notify:(_,v)=>values.push(v),check(){
+      assert.ok(values.length>=4);
+      assert.equal(values[0],0);assert.equal(values.at(-1),1);
+      assert.ok(values.every((v,i)=>Number.isFinite(v)&&v>=0&&v<=1&&(!i||v>=values[i-1])));
+      assert.ok(values.slice(0,-1).every(v=>v<1));
+    }};
+  };
+  const signup=checkedProgress(),archive=checkedProgress(),delivery=checkedProgress(),scan=checkedProgress();
+  const delivered=await a.studio.deliver(registration.event,{notify:signup.notify});signup.check();
   assert.equal(delivered.delivery.state,'mailed');
   assert.equal(grants.length,1);assert.equal(grants[0].role,'read');
   assert.equal(grants[0].ref.drive,a.drive);
   await assert.rejects(b.graph.get(grants[0].ref),{status:403});
   await assert.rejects(a.graph.get(office.folder),{status:403});
-  await office.receive(delivered.delivery.ticket);
+  const saved=await office.receive(delivered.delivery.ticket,archive.notify);archive.check();
+  const folder={drive:office.archive.drive,id:saved.folderId};
+  assert.ok((await o.graph.find(folder,'receipt.pdf'))?.size>2000);
+  assert.ok(await o.graph.find(folder,'receipt.json'));
   assert.equal(office.data.entries.length,1);assert.equal(office.data.entries[0].author.id,a.u.id);
   assert.equal(office.data.accounts.length,1);
   const p=a.studio.data.projects[0];
   const file=await a.studio.storeFile(p,'prepare','outline',new File(['测试'],'outline.txt'),()=>{});
   const stage=await a.studio.stage(p.id,'prepare',{checked:['roles'],revision:p.revision,note:'测试',fileIds:[file.id]},true);
-  const receipt=await a.studio.deliver(stage.id);
+  const receipt=await a.studio.deliver(stage.id,{notify:delivery.notify});delivery.check();
   assert.equal(receipt.delivery.state,'mailed');
   await office.pause(a.u.id,true);await office.scan();
   assert.equal(office.data.entries.length,1);
   await assert.rejects(office.receive(receipt.delivery.ticket),/已暂停/);
-  await office.pause(a.u.id,false);await office.scan();await office.scan();
+  await office.pause(a.u.id,false);await office.scan(scan.notify);scan.check();await office.scan();
   assert.equal(office.data.entries.length,2);
   const entry=office.data.entries[0];
   assert.ok(entry.files[0].archiveId);assert.notEqual(entry.files[0].archiveId,file.item);
@@ -305,7 +319,9 @@ test('a blocked mail permission leaves an actionable receipt, without a fake acc
   a.studio.resolveRecipient=async ref=>{await a.graph.invite(ref,o.u.schoolEmail,'read');return o.u.schoolEmail};
   a.graph.mail=async()=>{throw new GraphError('授权',401,SCOPE.mail)};
   const {event}=await a.studio.project(details());
-  const result=await a.studio.attempt(event);
+  const progress=[];
+  const result=await a.studio.attempt(event,{notify:(_,v)=>progress.push(v)});
+  assert.ok(progress.length&&Math.max(...progress)<1);
   assert.equal(result.record.delivery.state,'linked');assert.equal(sent(result.record),false);
   assert.equal(result.code,SCOPE.mail);
   const before=cloudReceipt(a.studio.data.projects[0],result.record);
@@ -391,6 +407,7 @@ test('cloud rendering exposes only the current user and public form identifiers'
   assert.doesNotMatch(profilePage(),/修改密码|导入迁移包|组委会工作台/);
   assert.doesNotMatch(portal('accounts',path),/ms-create-box|ms-review|ms-scan/);
   const modal=receiptDialog(r.id);
+  assert.match(modal,/下载 PDF 回执/);assert.match(modal,/下载 JSON 回执/);
   assert.match(modal,/已保存，待投递/);assert.match(modal,/前往校内补交/);
   assert.ok(!modal.includes('mailto:')&&!modal.includes(user.schoolEmail));
 });
@@ -741,10 +758,13 @@ test('selected receipts have two outcomes, a shared public comment, private reci
   await assert.rejects(office.emailReceipts(ids,{review:'new'}));
   await assert.rejects(office.emailReceipts(ids,{review:'revise',comment:'a'.repeat(1201)}));
   assert.equal(messages.length,0);
-  const report=await office.emailReceipts(ids,{review:'revise',comment});
+  const steps=[];
+  const report=await office.emailReceipts(ids,{review:'revise',comment},(msg,value)=>steps.push(value));
+  assert.equal(steps.at(-1),1);assert.deepEqual(steps,[...steps].sort((a,b)=>a-b));
   assert.deepEqual(report,{sent:ids.slice(0,2),issues:[]});
   assert.deepEqual(messages.map(m=>m.to),[a.u.schoolEmail,b.u.schoolEmail]);
   for(const [i,m] of messages.entries()){
+    assert.equal(m.pdfHeader,'%PDF-');
     assert.equal(m.json.receipt,ids[i]);assert.equal(m.json.status,'待修改');assert.equal(m.json.comment,comment);
     assert.ok(m.text.includes(comment)&&m.text.includes('待修改'));
     assert.ok(!JSON.stringify(m).includes('内部备注不发出')&&!JSON.stringify(m).includes(messages[1-i].to));

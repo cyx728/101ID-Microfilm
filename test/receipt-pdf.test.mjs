@@ -1,0 +1,54 @@
+import './print-node.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {Graph} from '../lib/graph.mjs';
+import {receiptPdf} from '../lib/receipt-pdf.mjs';
+import {registrationFile} from '../lib/form-pdf.mjs';
+import {materialParts,portion,progressPercent} from '../lib/operation-progress.mjs';
+
+const receipt='00000000-0000-4000-8000-000000000001';
+const notice={schema:'101id-microfilm/ack/v1',receipt,stage:'regular',title:'虚构样例 · 风吹过放映室',
+  submittedAt:'2027-05-13T15:48:12.000Z',receivedAt:'2027-05-13T16:05:26.000Z',verifiedAt:'2027-05-14T01:05:31.000Z',
+  status:'待修改',comment:'请补全片尾的音乐授权信息，并重新导出成片。\n保留原片名，在第二轮常规投稿页提交新版本即可。',
+  fingerprint:'0123456789abcdef'.repeat(4),files:[
+    {kind:'film',name:'风吹过放映室.mp4',size:1450232102},
+    {kind:'form',name:'参赛报名表.pdf',size:259821},
+    {kind:'outline',name:'作品大纲.docx',size:28939}]};
+const save=(name,data)=>{if(process.env.MF_PREVIEW)writeFileSync(join(process.env.MF_PREVIEW,name+'.pdf'),data)};
+
+test('receipt mail carries the original JSON and a readable PDF, never a partial acknowledgement',async()=>{
+  const pdf=await receiptPdf({...notice,memo:'私有备注请勿输出'});save('sample',pdf);
+  const graph=new Graph(()=>{}),sent=[];
+  graph.call=async(path,init)=>{sent.push(init.body.message);return {status:202}};
+  const args=['example@beijing101id.com','[101ID-MF2] 测试','测试回执',notice];
+  await assert.rejects(graph.mail(...args));
+  await graph.mail(...args,pdf);
+  assert.equal(sent.length,1);
+  const [json,doc]=sent[0].attachments;
+  assert.equal(doc.name,'receipt.pdf');assert.equal(doc.contentType,'application/pdf');
+  assert.deepEqual(JSON.parse(Buffer.from(json.contentBytes,'base64').toString()),notice);
+  assert.deepEqual(Buffer.from(doc.contentBytes,'base64'),Buffer.from(pdf));
+  assert.equal((await PDFLib.PDFDocument.load(pdf)).getPageCount(),1);
+  const longer=await receiptPdf({...notice,title:notice.title.repeat(8),comment:'请核对片尾的授权信息。\n'.repeat(70)+'最后一行'});
+  assert.ok((await PDFLib.PDFDocument.load(longer)).getPageCount()>1);save('long',longer);
+});
+test('registration, pending, historical receipt and form exports remain distinct',async()=>{
+  const snapshot={track:'main',title:'虚构样例',leader:'测试',genre:'剧情片',purpose:'intent',round:'priority'};
+  const data={snapshot,submittedAt:notice.submittedAt,receipt,stage:'registration',delivery:{state:'queued'},files:[]};
+  const pdf=await receiptPdf(data,{status:'已保存，待投递'});save('signup',pdf);
+  assert.match((await PDFLib.PDFDocument.load(pdf)).getTitle(),/意向报名回执/);
+  const old=await receiptPdf({...data,stage:'首轮 Priority 提交',stageId:'priority',delivery:undefined,
+    files:[{kind:'film',originalName:'旧版影片.mp4',bytes:1290000}]});save('old',old);
+  assert.match((await PDFLib.PDFDocument.load(old)).getTitle(),/阶段提交回执/);
+  const form=await registrationFile(snapshot);
+  assert.match((await PDFLib.PDFDocument.load(await form.arrayBuffer())).getTitle(),/参赛报名表/);
+});
+test('nested operations use file weights, keep progress monotonic and reserve completion',()=>{
+  const amounts=[];
+  const [movie,form]=materialParts(portion((msg,n)=>amounts.push(progressPercent(n)),.1,.9),[{size:900},{size:100}]);
+  movie('开始',0);movie('复制',.5);movie('等待确认');movie('重试',.4);movie('已核验',1);form('已核验',1);
+  assert.deepEqual(amounts,[10,46,46,46,82,90]);
+  assert.equal(progressPercent(.99999999999),99);assert.equal(progressPercent(1),100);
+});
