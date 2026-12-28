@@ -424,3 +424,96 @@ test('admin checks only a separate tiny file and refuses to overwrite unrelated 
   assert.equal(office.meta.eTag,version);
   assert.equal(raw.bytes,bad);
 });
+
+test('an existing read-only grant can be reused and unintended readers or write access are flagged',async()=>{
+  const ref={drive:'DriveMock',id:'folder0001'},owner=uuid(),third=uuid();
+  const g=new Graph(async()=>{throw new Error('unexpected network')});
+  const entry=(id,role)=>({id:uuid(),roles:[role],grantedToV2:{user:{id}}});
+  const acl=[entry(owner,'owner'),entry(OFFICE_ID,'read')];
+  g.call=async path=>{assert.ok(path.endsWith('/permissions'));return {value:acl}};
+  const grant=await g.readGrant(ref,owner,OFFICE_ID);
+  assert.equal(grant.user.id,OFFICE_ID);
+  for(const extra of [entry(third,'read'),entry(OFFICE_ID,'write'),{roles:['read'],link:{scope:'organization'}},
+    {roles:['read'],link:{scope:'anonymous'}},{roles:['read'],grantedToV2:{group:{id:uuid()}}}]){
+    acl.push(extra);
+    await assert.rejects(g.readGrant(ref,owner,OFFICE_ID),/共享权限/);
+    acl.pop();
+  }
+  acl.pop();assert.equal(await g.readGrant(ref,owner,OFFICE_ID),null);
+  g.call=async()=>{throw ex(403)};
+  assert.equal(await g.readGrant(ref,owner,OFFICE_ID),null);
+  g.call=async()=>{throw ex(429)};
+  await assert.rejects(g.readGrant(ref,owner,OFFICE_ID),{status:429});
+});
+test('progress recovery preserves another tab’s newer save and never replays submission consent',async t=>{
+  const stub={addEventListener(){},matches(){return false},paused:false};
+  const saved=new Map();
+  globalThis.sessionStorage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)};
+  globalThis.document={baseURI:PUBLIC_URL,addEventListener(){},querySelector:q=>q.startsWith('meta[')?{content:'static'}:q==='#stage-form'?null:stub};
+  globalThis.location=new URL(PUBLIC_URL+'#/stage/prepare');globalThis.window=stub;
+  const {state,accountKey}=await import('../lib/data.mjs');
+  const {recoverable,resolveDraft,restoreProgress,flushProgress,detachProgress}=await import('../lib/progress.mjs');
+  const {store,read}=await import('../lib/browser.mjs');
+  const {a}=await setup(t);
+  await a.studio.project(details());
+  const id=a.studio.data.projects[0].id;
+  const remote={checked:['roles'],note:'新进度',answer:'',revision:1};
+  await a.studio.stage(id,'prepare',remote,false);
+  a.studio.onChange=(user,projects)=>{state.user=user;state.projects=projects};
+  Object.assign(state,{studio:a.studio,cloud:true,available:true,selected:id});
+  a.studio.emit();
+  const key=accountKey()+':progress:'+id+':prepare';
+  const draft={note:'<em>旧进度</em>',checked:['schedule'],answer:'',confirmed:true};
+  store(key,{schema:'progress/v2',revision:1,base:null,step:draft},true);
+  const tag=a.studio.meta.eTag;
+  restoreProgress();await flushProgress();
+  assert.equal(a.studio.meta.eTag,tag);assert.equal(read(key,null,true),null);
+  assert.equal(state.projects[0].steps.prepare.note,'新进度');
+  assert.equal(recoverable(state.projects[0],'prepare').note,draft.note);
+  assert.equal(recoverable(state.projects[0],'prepare').confirmed,undefined);
+  const {stagePage}=await import('../lib/pages.mjs'),{stageById}=await import('../lib/content.mjs');
+  const view=stagePage(stageById('prepare'));
+  assert.ok(view.includes('未同步的草稿')&&view.includes('&lt;em&gt;')&&!view.includes('<em>旧进度'));
+  await resolveDraft(state.projects[0],'prepare',true);
+  assert.equal(a.studio.data.projects[0].steps.prepare.note,draft.note);
+  assert.equal(recoverable(state.projects[0],'prepare'),null);
+  const base=state.projects[0].steps.prepare.updatedAt;
+  store(key,{schema:'progress/v2',revision:1,base,step:{...draft,note:'正常断线恢复'}},true);
+  restoreProgress();await flushProgress();
+  assert.equal(a.studio.data.projects[0].steps.prepare.note,'正常断线恢复');
+  store(key,{...draft,note:'旧标签'},true);restoreProgress();await flushProgress();
+  await resolveDraft(state.projects[0],'prepare',false);
+  assert.equal(a.studio.data.projects[0].steps.prepare.note,'正常断线恢复');
+  assert.equal(a.studio.data.projects[0].receipts.length,0);detachProgress();
+});
+
+test('identity-only login allows a web PDF and the school form without cloud writes or admin privileges',async()=>{
+  const stub={addEventListener(){},matches(){return false},paused:false};
+  globalThis.document={baseURI:PUBLIC_URL,addEventListener(){},querySelector:q=>q.startsWith('meta[')?{content:'static'}:stub};
+  globalThis.location=new URL(PUBLIC_URL+'#/register');
+  globalThis.window=stub;
+  const saved=new Map();
+  globalThis.sessionStorage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)};
+  const {state,saveProject,canParticipate,paperMode}=await import('../lib/data.mjs');
+  const {registration,paperNext,stagePage}=await import('../lib/pages.mjs');
+  const {portal}=await import('../lib/cloud-ui.mjs');
+  const {stageById}=await import('../lib/content.mjs');
+  const source=readFileSync(new URL('../lib/school.mjs',import.meta.url),'utf8');
+  assert.match(source,/loginRedirect\(\{scopes:\[SCOPE.identity\]/);
+  Object.assign(state,{cloud:true,available:true,user:null,studio:null,paper:null,projects:[]});
+  const path=new URLSearchParams(),id=uuid();
+  assert.equal(paperMode(),false);
+  assert.equal(paperNext('prepare',id),'');
+  state.paper={kind:'external'};assert.equal(paperMode(),false);
+  assert.doesNotMatch(registration(path),/<form|registration-pdf/);
+  state.paper=school(OFFICE_ID,'example@beijing101id.com');
+  assert.equal(paperMode(),true);assert.equal(canParticipate(),false);
+  const page=registration(path),offer=paperNext('regular',id);
+  assert.match(page,/下载报名表 PDF 并查看补交入口/);
+  assert.doesNotMatch(page,/id="register-submit"|type="file"|提交意向报名/);
+  assert.doesNotMatch(stagePage(stageById('regular'))+portal('accounts',path),/ms-create-box|type="file"|stage-form|ms-review/);
+  await assert.rejects(saveProject(details()));
+  assert.ok(offer.includes('forms.cloud.microsoft')&&offer.includes('MF2-regular-'+id));
+  assert.ok(!offer.includes(state.paper.schoolEmail)&&!offer.includes(state.paper.id));
+  state.paper=null;
+});
