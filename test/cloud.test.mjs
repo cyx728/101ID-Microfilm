@@ -371,3 +371,56 @@ test('cloud rendering exposes only the current user and public form identifiers'
   assert.match(modal,/已保存，待投递/);assert.match(modal,/前往校内补交/);
   assert.ok(!modal.includes('mailto:')&&!modal.includes(user.schoolEmail));
 });
+
+test('quota snapshots can lag: verified originals are retained until a confirmed copy succeeds',async t=>{
+  const {office,a,o,get}=await setup(t);
+  const box=await office.provision(a.u.schoolEmail);
+  await a.studio.bind(box);
+  await a.studio.project({...details(),track:'showcase',purpose:'direct',genre:'轻量创作'});
+  const p=a.studio.data.projects[0];
+  const mockQuota=(graph,id)=>{
+    const delegate=graph.call;
+    graph.call=(path,opts)=>path.startsWith('/me/drive?')?
+      Promise.resolve({id,quota:{used:1000,total:1000,remaining:0,state:'critical'}}):delegate(path,opts);
+  };
+  mockQuota(o.graph,o.drive);mockQuota(a.graph,a.drive);
+  a.studio.quota={drive:a.drive,percent:100,remaining:0};
+  const f=await a.studio.storeFile(p,'priority','film',new File(['0000ftyp-remaining'],'film.mp4'),()=>{});
+  const row=await a.studio.stage(p.id,'priority',{checked:[],revision:1,note:'',confirmed:true,fileIds:[f.id]},true);
+  const {delivery:{ticket:code}}=await a.studio.deliver(row.id);
+  assert.match(await office.scan(),/转入待归档 1 条/);
+  assert.equal(office.data.pending.length,1);assert.equal(office.data.entries.length,0);
+  const held=await office.holdEntry(code);
+  assert.equal(held.id,row.id);assert.equal(office.data.accounts.length,1);
+  await office.open();await office.scan();
+  assert.equal(office.data.pending.length,1);assert.equal(office.data.entries.length,0);
+  await assert.rejects(office.emailReceipt(row.id));
+  await assert.rejects(office.review(row.id,'accepted',''));
+  await assert.rejects(office.archiveUrl(row.id,f.id));
+  await assert.rejects(office.original(code,uuid()));
+  assert.equal((await office.original(code,f.id)).name,'film.mp4');
+  const source=get({drive:box.drive,id:held.files[0].item});
+  source.meta.eTag=uuid();
+  await assert.rejects(office.original(code,f.id),/已变更/);
+  await assert.rejects(office.receive(code,undefined,{tryCopy:true}),/已变更/);
+  source.meta.eTag=held.files[0].sourceVersion;
+  await office.pause(a.u.id,true);
+  await assert.rejects(office.original(code,f.id),/暂停/);
+  await office.pause(a.u.id,false);
+  const archived=await office.receive(code,undefined,{tryCopy:true});
+  assert.equal(archived.id,row.id);
+  assert.equal(office.data.pending.length,0);assert.equal(office.data.entries.length,1);
+  await office.open();assert.equal(office.data.pending.length,0);assert.equal(office.data.entries.length,1);
+});
+test('admin checks only a separate tiny file and refuses to overwrite unrelated content',async t=>{
+  const {office,o,get}=await setup(t);
+  const version=office.meta.eTag;
+  assert.match(await office.checkWrite(),/回读成功/);
+  assert.match(await office.checkWrite(),/回读成功/);
+  const probe=await o.graph.find(office.folder,'write-check.json');
+  const raw=get(pointer(probe)),bad=textBytes('{"unexpected":true}');
+  raw.meta.size=bad.length;raw.bytes=bad;
+  await assert.rejects(office.checkWrite(),/未覆盖/);
+  assert.equal(office.meta.eTag,version);
+  assert.equal(raw.bytes,bad);
+});

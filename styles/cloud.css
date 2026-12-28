@@ -77,3 +77,6 @@
 .ms-capacity small{display:block;line-height:1.65;font-size:13px;color:var(--muted);margin-top:9px}
 .ms-capacity.ms-low{background:color-mix(in srgb,#bc7825 8%,var(--paper));border-color:color-mix(in srgb,#bc7825 42%,var(--border))}
 .ms-capacity.ms-low progress{accent-color:#b46925}
+
+.ms-record .ms-warning{padding:13px 16px;background:color-mix(in srgb,#bc7825 13%,var(--paper));border-left:3px solid #b46925;border-radius:8px;color:var(--ink);line-height:1.6;font-size:14px}
+.ms-capacity{grid-column:1/-1}
