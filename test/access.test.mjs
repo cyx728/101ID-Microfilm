@@ -95,3 +95,26 @@ test('the selected film owns its progress and its five stage links inside one ca
     assert.doesNotMatch(html,/class="panel work-progress"/);
   }
 });
+
+test('profile lists every film with its own progress, detail link and most recent stage',()=>{
+  const film=(id,track,steps)=>({id,title:'同名<影片>',track,steps,files:[],receipts:[],updatedAt:'2026-12-28T02:20:00Z'});
+  Object.assign(state,{available:true,user:{kind:'school',name:'测试用户',id:'school'},selected:'B',projects:[]});
+  assert.match(profilePage(),/从第一部作品开始/);
+  state.projects=[
+    film('A','main',{launch:{updatedAt:'2026-12-20',checked:['rules','direction']},prepare:{updatedAt:'2026-12-21',checked:[]}}),
+    film('B','ai',{regular:{updatedAt:'2026-12-22',checked:[]}}),
+    film('C','showcase',{})
+  ];
+  const cards=profilePage().match(/<article class="resume-project"[\s\S]*?<\/article>/g);
+  assert.equal(cards.length,3);
+  for(const [i,id] of ['A','B','C'].entries()){
+    assert.ok(cards[i].includes('同名&lt;影片&gt;'));
+    assert.ok(cards[i].includes('href="#/works?project='+id+'"'));
+    assert.ok(cards[i].includes('<progress value="'+(i===0?2:0)+'" max="15"'));
+    assert.equal(cards[i].includes('当前作品'),id==='B');
+  }
+  assert.ok(cards[0].includes('#/stage/prepare?project=A'));
+  assert.ok(cards[1].includes('#/stage/regular?project=B'));
+  assert.match(cards[2],/#\/stage\/\w+\?project=C/);
+  assert.equal(state.selected,'B');
+});

@@ -49,10 +49,28 @@
 .profile-stats > div:first-child { padding-left:0; border:0; }
 .profile-stats strong { display:block; font-size:clamp(1.35rem,1.9vw,1.85rem); font-weight:600; line-height:1.35; letter-spacing:-.025em; }
 .profile-stats small { color:var(--muted); }
-.resume-project { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; color:white; background:linear-gradient(90deg,#250b0be8,#3f1911d4 53%,#340c076b),url(../assets/campus.webp) center 58%/cover; border-radius:15px; padding:26px; }
+.resume-list { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; container-type:inline-size; }
+.resume-project { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; color:white; background:linear-gradient(100deg,#250b0bea,#3f1911d9 53%,#240a08ac),var(--scene,url(../assets/campus.webp)) center 58%/cover; border-radius:15px; padding:26px; }
+.resume-project[data-track=ai] { --scene:url(../assets/editing.webp); }
+.resume-project[data-track=showcase] { --scene:url(../assets/film.webp); }
 .resume-project > div { flex:1 1 200px; min-width:0; }
 .resume-project h3 { font:540 clamp(1.52rem,2.1vw,2rem)/1.38 var(--serif); margin:8px 0; overflow-wrap:anywhere; }
 .resume-project p { color:#f3dfc7; font-size:.83rem; }
+.resume-progress { display:flex; gap:12px; align-items:center; max-width:345px; margin:10px 0 6px; font-size:.82rem; font-variant-numeric:tabular-nums; }
+.resume-progress span { white-space:nowrap; }
+.resume-project .resume-progress progress { flex:1; width:0; min-width:0; color:#ffe0a8; background:#ffffff38; }
+.resume-project .resume-progress progress::-webkit-progress-bar { background:transparent; }
+.resume-progress progress::-webkit-progress-value { background:#ffe0a8; }
+.resume-progress progress::-moz-progress-bar { background:#ffe0a8; }
+.resume-links { display:flex; flex-direction:column; align-items:center; gap:10px; }
+.resume-project .resume-links .text-link { color:#fff1d8; min-height:32px; font-size:.85rem; }
+.resume-links .text-link:hover,.resume-project h3 a:hover { text-decoration:underline; text-underline-offset:4px; }
+.resume-project a:focus-visible { outline-color:#ffdfab; }
+@container (max-width:440px) {
+  .resume-project { padding:18px; }
+  .resume-links { flex-direction:row; flex-wrap:wrap; gap:6px 14px; width:100%; }
+  .resume-links .btn { padding-inline:13px; }
+}
 .transfer-box .actions .text-link { min-height:40px; }
 .transfer-box .help { font-size:.79rem!important; }
 
