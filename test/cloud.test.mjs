@@ -1,0 +1,317 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {Graph,GraphError,CLIENT,TENANT,SITE,SCOPE,PUBLIC_URL,GRAPH,uuid,now,pointer,safeUrl,child,upload,nextByte,checkHeader,textBytes,schoolFolder} from '../lib/graph.mjs';
+import {verifySchool,validSite,OFFICE_ID,OFFICE_DRIVE,isOfficeAddress,officeAddress} from '../lib/school.mjs';
+import {Studio} from '../lib/studio.mjs';
+import {Office,parseBox} from '../lib/office.mjs';
+import {readEnvelope,makeEnvelope,formLink,ticket,parseTicket,cloudReceipt,sent} from '../lib/envelope.mjs';
+
+const school=(id=uuid(),upn='student@example.invalid')=>({id,upn,name:'测试',schoolEmail:upn,kind:'school',organizer:id===OFFICE_ID});
+const member=id=>({id,displayName:'测试',userPrincipalName:'example@beijing101id.com',mail:'example@beijing101id.com',userType:'Member'});
+const claims=id=>({tenantId:TENANT,localAccountId:id,idTokenClaims:{aud:CLIENT,tid:TENANT,oid:id}});
+const details=(suffix='')=>({track:'main',genre:'剧情片',title:'测试短片'+suffix,leader:'测试',purpose:'intent',round:'priority'});
+const raw=(v,status=200)=>new Response(v===null?null:JSON.stringify(v),{status,headers:{'content-type':'application/json'}});
+const ex=status=>new GraphError('test',status);
+
+test('only the production site, school tenant, school member, matching audience and OID are accepted',async()=>{
+  const id=uuid();
+  assert.ok(validSite(new URL(PUBLIC_URL+'#/profile')));
+  for(const origin of ['https://mirror.invalid/101ID-Microfilm/','https://cyx728.github.io/','http://localhost:3028/','https://cyx728.github.io/101ID-Microfilm/copy/'])
+    assert.equal(validSite(new URL(origin)),false);
+  assert.equal(verifySchool(claims(id),member(id)).organizer,false);
+  assert.equal(verifySchool(claims(OFFICE_ID),member(OFFICE_ID)).organizer,true);
+  for(const change of [{userType:'Guest'},{userType:null},{id:uuid()},{userPrincipalName:'example@beijing101id.com.evil.invalid'},{userPrincipalName:'abc#EXT#@beijing101id.com'}])
+    assert.throws(()=>verifySchool(claims(id),{...member(id),...change}));
+  for(const change of [{oid:uuid()},{aud:uuid()},{tid:uuid()},{acct:1}]){
+    const a=claims(id);Object.assign(a.idTokenClaims,change);assert.throws(()=>verifySchool(a,member(id)));
+  }
+  assert.equal(await isOfficeAddress('other@beijing101id.com'),false);
+  assert.equal(await officeAddress({get:async()=>{throw ex(403)}}),'');
+  await assert.rejects(officeAddress({get:async()=>({createdBy:{user:{id:uuid()}}})}));
+  assert.throws(()=>new Office({identity:school(),root:{drive:OFFICE_DRIVE}}));
+});
+test('auth library is local, integrity-pinned, CSP-restricted and has no mailbox-reading permission',()=>{
+  const source=readFileSync(new URL('../lib/school.mjs',import.meta.url),'utf8');
+  const sdk=readFileSync(new URL('../assets/msal/msal-browser.min.js',import.meta.url));
+  assert.ok(source.includes('sha256-'+createHash('sha256').update(sdk).digest('base64')));
+  assert.doesNotMatch(source,/client_secret|Mail\.Read|Files\.ReadWrite\.All|localStorage/);
+  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.match(html,/connect-src 'self' https:\/\/login\.microsoftonline\.com https:\/\/graph\.microsoft\.com/);
+  assert.doesNotMatch(html,/unsafe-eval|script-src [^;]*unsafe-inline/);
+});
+test('malformed identifiers, upload addresses and forged inbox bindings fail closed',()=>{
+  for(const u of ['http://'+SITE+'/files','https://'+SITE+'.evil.invalid/','https://name@'+SITE,'data:,file','https://graph.microsoft.com/','https://unauthorized.sharepoint.com/a'])
+    assert.throws(()=>safeUrl(u,true));
+  for(const name of ['../office','a/b','%2F','?test','#','file..json','other:abc'])assert.throws(()=>child({drive:OFFICE_DRIVE,id:'ITEMID123'},name));
+  for(const value of ['x','-1-','42-','NaN','0'])assert.throws(()=>nextByte([value],42));
+  assert.equal(nextByte(['655360-983153'],983154),655360);
+  const ref={drive:OFFICE_DRIVE,id:'ITEMID123'};
+  assert.deepEqual(parseBox(ref.drive+'.'+ref.id),ref);
+  assert.throws(()=>parseBox('otherdrive.'+ref.id));
+  const code=ticket(ref,'f'.repeat(64));
+  assert.deepEqual(parseTicket(code).ref,ref);assert.throws(()=>parseTicket(code+'a'));
+});
+test('header checks reject renamed files and accept common document and movie headers',async()=>{
+  await assert.rejects(checkHeader(new File(['not video'],'film.mov')));
+  await assert.rejects(checkHeader(new File(['<!doctype html>'],'form.pdf')));
+  await checkHeader(new File(['%PDF-1.7'],'表格.pdf'));
+  await checkHeader(new File([new Uint8Array([0,0,0,24,102,116,121,112])],'片段.MP4'));
+});
+test('resumable upload uses the server offset after a missed reply and never sends a bearer to a capability URL',async t=>{
+  const dir={drive:OFFICE_DRIVE,id:'PARENT0002'},name=uuid()+'.mp4',size=655400;
+  const graph=new Graph(async()=>'placeholder'),ranges=[];
+  let count=0;
+  t.mock.method(globalThis,'fetch',async(url,init)=>{
+    if(url.startsWith(GRAPH+'/')){
+      assert.equal(init.method,'POST');assert.equal(init.headers.Authorization,'Bearer placeholder');
+      return raw({uploadUrl:'https://'+SITE+'/test-upload'});
+    }
+    assert.equal(url,'https://'+SITE+'/test-upload');assert.equal(init.credentials,'omit');
+    assert.equal(init.headers?.Authorization,undefined);
+    if(init.method==='PUT'){
+      ranges.push(init.headers['Content-Range']);
+      if(!count++)throw new TypeError('lost reply');
+      return raw({id:'ITEMID0001',file:{},name,size,parentReference:{id:dir.id,driveId:dir.drive}},201);
+    }
+    return raw({nextExpectedRanges:['327680-655399']});
+  });
+  const result=await upload(graph,dir,name,new Blob([new Uint8Array(size)]));
+  assert.equal(result.size,size);assert.deepEqual(ranges,['bytes 0-655399/655400','bytes 327680-655399/655400']);
+});
+test('cancel closes a live upload session, with no credential forwarding',async t=>{
+  const graph=new Graph(async()=>'placeholder'),controller=new AbortController();let removed=false;
+  t.mock.method(globalThis,'fetch',async(url,init)=>{
+    if(url.startsWith(GRAPH+'/'))return raw({uploadUrl:'https://'+SITE+'/cancel-me'});
+    if(init.method==='DELETE'){removed=true;assert.equal(init.headers?.Authorization,undefined);return raw(null,204)}
+    controller.abort();throw new Error('network');
+  });
+  await assert.rejects(upload(graph,{drive:OFFICE_DRIVE,id:'PARENT0002'},'film.mp4',new Blob([new Uint8Array(450000)]),()=>{},controller.signal),{name:'AbortError'});
+  assert.ok(removed);
+});
+test('organization recipients and notifications stay constrained',async t=>{
+  const graph=new Graph(async()=>'placeholder');const received=[];
+  t.mock.method(globalThis,'fetch',async(url,init)=>{
+    const data=JSON.parse(init.body);received.push(data);
+    if(url.endsWith('/invite'))return raw({value:[{id:'RULE123',roles:['read'],grantedToV2:{user:{id:OFFICE_ID}}}]});
+    return raw(null,202);
+  });
+  const box={drive:OFFICE_DRIVE,id:'ITEMID0002'};
+  await assert.rejects(graph.invite(box,'other@external.invalid'));
+  await assert.rejects(graph.mail('other@external.invalid','[101ID-MF2] test',''));
+  await graph.invite(box,OFFICE_ID);await graph.mail('example@beijing101id.com','[101ID-MF2] test','notice',{test:'测试'});
+  assert.deepEqual(received[0],{recipients:[{objectId:OFFICE_ID}],roles:['read'],requireSignIn:true,sendInvitation:false});
+  const msg=received[1].message;
+  assert.equal(msg.toRecipients.length,1);assert.equal(msg.attachments[0].name,'receipt.json');
+  assert.deepEqual(JSON.parse(Buffer.from(msg.attachments[0].contentBytes,'base64').toString()),{test:'测试'});
+});
+test('folder lookup accounts for the different shapes of path and item metadata',async()=>{
+  const ref={drive:OFFICE_DRIVE,id:'FOLDER0001'},owner=uuid();
+  const byId={folder:{},id:ref.id,parentReference:{id:'PARENT001',driveId:ref.drive},name:'Submitted-'+uuid(),createdBy:{application:{id:CLIENT}}};
+  const graph={get:async()=>byId,find:async()=>({...byId,createdBy:{user:{id:owner}}})};
+  await schoolFolder(graph,ref,owner,/^Submitted-/);
+  await assert.rejects(schoolFolder(graph,ref,uuid(),/^Submitted-/));
+  graph.find=async()=>null;
+  await assert.rejects(schoolFolder(graph,ref,owner,/^Submitted-/));
+  await schoolFolder(graph,ref,owner,/^Submitted-/,{verifiedFile:true});
+});
+
+// Simulated tenant. Every operation still goes through Studio / Office.
+// The mock grants access below a specific folder only. No Microsoft credentials.
+function tenantMock(t){
+  const all=new Map(),grants=[],messages=[],members=new Map(),drives=new Map();
+  const key=ref=>ref.drive+'/'+ref.id;
+  const principal=user=>({user:{id:user.id,email:user.schoolEmail,displayName:user.name}});
+  const write=(u,dir,name,bytes=null)=>{
+    const meta={name,createdBy:principal(u),lastModifiedBy:principal(u),id:uuid(),eTag:uuid(),
+      parentReference:{driveId:dir.drive,id:dir.id},webUrl:'https://'+SITE+'/file',createdDateTime:now()};
+    if(bytes){
+      meta.file={hashes:{quickXorHash:createHash('sha256').update(bytes).digest('base64')}};
+      meta.size=bytes.length;meta['@microsoft.graph.downloadUrl']='https://'+SITE+'/qa/'+key(pointer(meta));
+    }else meta.folder={};
+    all.set(key(pointer(meta)),{meta,bytes});return structuredClone(meta);
+  };
+  const get=r=>all.get(key(r));
+  const fetchFile=(u,ref,edit=false)=>{
+    const obj=get(ref);if(!obj)throw ex(404);
+    if(drives.get(ref.drive)===u.id)return obj;
+    let dir=ref;
+    while(get(dir)){
+      if(grants.some(item=>item.user===u.id&&key(item.ref)===key(dir)&&(!edit||item.role==='write')))return obj;
+      dir={drive:dir.drive,id:get(dir).meta.parentReference.id};
+    }
+    throw ex(403);
+  };
+  const childOf=(ref,name)=>[...all.values()].find(f=>f.meta.parentReference.driveId===ref.drive&&
+    f.meta.parentReference.id===ref.id&&f.meta.name===name);
+  t.mock.method(globalThis,'fetch',async(url,init)=>{
+    assert.ok(url.startsWith('https://'+SITE+'/qa/'),'mock never contacts a live API');
+    const buf=all.get(new URL(url).pathname.slice(4)).bytes;
+    if(init.headers?.Range){
+      const [,a,b]=init.headers.Range.match(/bytes=(\d+)-(\d+)/);
+      return new Response(buf.slice(+a,+b+1),{status:206});
+    }
+    return new Response(buf,{status:200});
+  });
+  const session=(id,mail)=>{
+    const u=school(id,mail);members.set(mail,u);
+    const drive=id===OFFICE_ID?OFFICE_DRIVE:'b!'+uuid();drives.set(drive,id);
+    const root=write(u,{drive,id:'ParentRoot'},'Root');
+    const graph={
+      getToken:async()=>'mock',
+      as:()=>graph,root:async()=>root,
+      get:async ref=>structuredClone(fetchFile(u,ref).meta),
+      find:async(ref,name)=>{
+        fetchFile(u,ref);
+        const file=childOf(ref,name);return file?structuredClone(file.meta):null
+      },
+      list:async ref=>{
+        fetchFile(u,ref);
+        return [...all.values()].map(e=>e.meta).filter(m=>m.parentReference.driveId===ref.drive&&m.parentReference.id===ref.id);
+      },
+      folder:async(ref,name)=>{
+        fetchFile(u,ref,true);return structuredClone(childOf(ref,name)?.meta||write(u,ref,name));
+      },
+      write:async(ref,name,value,prev)=>{
+        fetchFile(u,ref,true);const saved=childOf(ref,name);
+        if(saved&&!prev)throw ex(409);
+        if(prev&&saved.meta.eTag!==prev.eTag)throw ex(412);
+        const bytes=textBytes(JSON.stringify(value));
+        if(!prev)return write(u,ref,name,bytes);
+        saved.bytes=bytes;saved.meta.size=bytes.length;saved.meta.eTag=uuid();
+        return structuredClone(saved.meta);
+      },
+      invite:async(ref,recipient,role)=>{
+        const who=members.get(recipient);
+        assert.ok(who);fetchFile(u,ref,true);
+        grants.push({ref,user:who.id,role});return {user:principal(who).user,mail:recipient,permission:uuid()};
+      },
+      mail:async(to,subject,text,json)=>messages.push({to,subject,text,json}),
+      call:async(path,{method,body})=>{
+        const [,drive,id,action]=path.match(/^\/drives\/([^/]+)\/items\/([\w-]+)(.*)$/);
+        const ref={drive,id};
+        if(action==='/copy'){
+          const source=fetchFile(u,ref);
+          const dir={drive:body.parentReference.driveId,id:body.parentReference.id};
+          fetchFile(u,dir,true);write(u,dir,body.name,source.bytes);return;
+        }
+        if(method==='PUT'&&body instanceof Blob){
+          fetchFile(u,ref,true);
+          return write(u,ref,action.match(/^:\/(.*?):/)[1],new Uint8Array(await body.arrayBuffer()));
+        }
+        throw Error('unhandled test operation '+method+' '+action);
+      }
+    };
+    return {studio:new Studio(graph,u),graph,u,drive};
+  };
+  return {session,all,messages,grants,get};
+}
+async function setup(t){
+  const tenant=tenantMock(t);
+  const o=tenant.session(OFFICE_ID,'office@beijing101id.com');
+  const a=tenant.session(uuid(),'actor@beijing101id.com'),b=tenant.session(uuid(),'other@beijing101id.com');
+  for(const s of [a,b,o])await s.studio.open();
+  const db=pointer(await o.graph.folder(o.studio.root,'Office'));
+  await o.graph.write(db,'database.json',{schema:'101id-office/v1',entries:[],updatedAt:null});
+  const office=new Office(o.studio);await office.open();
+  return {o,a,b,office,...tenant};
+}
+test('separate drives, a private invitation, automatic scan, archive and per-account pause',async t=>{
+  const {o,a,b,office,grants}=await setup(t);
+  const target=await office.provision(a.u.schoolEmail);
+  assert.equal(grants.length,1);assert.equal(grants[0].role,'write');
+  await assert.rejects(b.studio.bind(target),{status:403});
+  await assert.rejects(a.graph.get(office.folder),{status:403});
+  await assert.rejects(a.graph.list(office.intake),{status:403});
+  await a.studio.bind(target);
+  const registration=await a.studio.project(details());
+  const delivered=await a.studio.deliver(registration.event);
+  assert.equal(delivered.delivery.state,'deposited');
+  assert.equal(office.data.entries.length,0);
+  await office.scan();
+  assert.equal(office.data.entries.length,1);assert.equal(office.data.entries[0].author.id,a.u.id);
+  assert.equal(office.data.accounts.length,1);
+  const p=a.studio.data.projects[0];
+  const file=await a.studio.storeFile(p,'prepare','outline',new File(['测试'],'outline.txt'),()=>{});
+  const stage=await a.studio.stage(p.id,'prepare',{checked:['roles'],revision:p.revision,note:'测试',fileIds:[file.id]},true);
+  const receipt=await a.studio.deliver(stage.id);
+  assert.equal(receipt.delivery.state,'deposited');
+  await office.pause(a.u.id,true);await office.scan();
+  assert.equal(office.data.entries.length,1);
+  await assert.rejects(office.receive(receipt.delivery.ticket),/已暂停/);
+  await office.pause(a.u.id,false);await office.scan();await office.scan();
+  assert.equal(office.data.entries.length,2);
+  const entry=office.data.entries[0];
+  assert.ok(entry.files[0].archiveId);assert.notEqual(entry.files[0].archiveId,file.item);
+  await assert.rejects(a.graph.get({drive:o.drive,id:entry.files[0].archiveId}),{status:403});
+  await assert.rejects(b.graph.get(parseTicket(receipt.delivery.ticket).ref),{status:403});
+  await office.review(stage.id,'accepted','内部备注');
+  await office.open();assert.equal(office.data.entries[0].review,'accepted');
+  await assert.rejects(office.pause(OFFICE_ID,true));
+});
+test('send flow shares only the submitted subtree, never drafts or the portfolio, and imports once',async t=>{
+  const {a,b,o,office,messages}=await setup(t);
+  // Model a tenant returning the correct pinned recipient. The name and
+  // address from the real organization are deliberately absent from fixtures.
+  a.studio.resolveRecipient=async ref=>{await a.graph.invite(ref,o.u.schoolEmail,'read');return o.u.schoolEmail};
+  const {event}=await a.studio.project(details());
+  const record=await a.studio.deliver(event);
+  assert.equal(record.delivery.state,'mailed');assert.equal(messages.length,1);
+  assert.ok(messages[0].text.includes(record.delivery.ticket));
+  assert.ok(!messages[0].text.includes(details().title));assert.equal(messages[0].to,o.u.schoolEmail);
+  await assert.rejects(o.graph.get(pointer(a.studio.meta)),{status:403});
+  await assert.rejects(o.graph.get(await a.studio.files()),{status:403});
+  const ref=parseTicket(record.delivery.ticket).ref;
+  await assert.rejects(b.graph.get(ref),{status:403});
+  const data=await office.receive(record.delivery.ticket);
+  await office.receive(record.delivery.ticket);
+  assert.equal(office.data.entries.length,1);
+  assert.equal(data.author.id,a.u.id);
+  await office.review(data.id,'revise','组委会内部');
+  await office.emailReceipt(data.id);
+  assert.equal(messages[1].to,a.u.schoolEmail);assert.equal(messages[1].json.review,'revise');
+  assert.ok(!JSON.stringify(messages[1]).includes('组委会内部'));
+  await assert.rejects(office.receive(ticket(ref,'b'.repeat(64))),/变化/);
+  assert.equal(office.data.entries.length,1);
+});
+test('a blocked mail permission leaves an actionable receipt, without a fake acceptance',async t=>{
+  const {a,o}=await setup(t);
+  a.studio.resolveRecipient=async ref=>{await a.graph.invite(ref,o.u.schoolEmail,'read');return o.u.schoolEmail};
+  a.graph.mail=async()=>{throw new GraphError('授权',401,SCOPE.mail)};
+  const {event}=await a.studio.project(details());
+  const result=await a.studio.attempt(event);
+  assert.equal(result.record.delivery.state,'linked');assert.equal(sent(result.record),false);
+  assert.equal(result.code,SCOPE.mail);
+  const before=cloudReceipt(a.studio.data.projects[0],result.record);
+  assert.ok(!before.notice.includes('已归档'));
+  const url=new URL(formLink(result.record));
+  assert.equal(url.hostname,'forms.cloud.microsoft');
+  assert.ok(url.href.includes(event)&&!url.href.includes('@')&&!url.href.includes(a.u.id));
+});
+test('stale writes never overwrite a newer portfolio; simultaneous edits are serialized',async t=>{
+  const {a}=await setup(t);
+  const second=await new Studio(a.graph,a.u).open();
+  await Promise.all([a.studio.project(details('一')),a.studio.project(details('二'))]);
+  await assert.rejects(second.project(details('三')),{status:412});
+  await assert.rejects(second.project(details('四')),{status:412});
+  const fresh=await new Studio(a.graph,a.u).open();
+  assert.equal(fresh.data.projects.length,2);
+  await assert.rejects(fresh.project(details('二')),/同名/);
+  const p=fresh.data.projects[0];
+  const old=structuredClone(p.registrations[0]);
+  await fresh.project({...details('修改'),revision:p.revision},p.id);
+  assert.equal(fresh.data.projects[0].registrations.at(-1).snapshot.title,old.snapshot.title);
+});
+test('forged entry, missing permission declaration, extra material and submitter mismatch are refused',()=>{
+  const principal=member(uuid()),user=school(principal.id,principal.mail);
+  principal.email=principal.mail;
+  const r={id:uuid(),snapshot:details(),stage:'registration',revision:1,submittedAt:now(),fileIds:[],delivery:{state:'queued'}};
+  const value=makeEnvelope(user,{id:uuid()},r,[]);
+  assert.equal(readEnvelope(value,principal).author.id,user.id);
+  assert.throws(()=>readEnvelope(value,{...principal,id:uuid()}));
+  assert.throws(()=>readEnvelope({...value,stage:'priority'},principal));
+  assert.throws(()=>readEnvelope({...value,stage:'regular',files:[{id:'https://invalid'}]},principal));
+  assert.throws(()=>readEnvelope({...value,author:{...value.author,mail:'other@beijing101id.com'}},principal));
+  assert.throws(()=>readEnvelope({...value,snapshot:{...value.snapshot,title:'x'.repeat(101)}},principal));
+});

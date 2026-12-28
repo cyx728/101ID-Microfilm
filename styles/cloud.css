@@ -1,0 +1,72 @@
+/* School sign-in, delivery status and the private festival office. */
+.ms-loading {
+  display:grid;place-items:center;min-height:90svh;
+  background:linear-gradient(130deg,#170c12de,#5219198c),url(../assets/backstage.webp) center/cover;
+  color:#fff8ef;
+}
+.ms-loading-inner { padding:40px 24px;max-width:660px;width:100%;text-align:center; }
+.ms-loading h1 {font-size:clamp(26px,4vw,46px);font-weight:600;letter-spacing:-.03em;margin:10px auto 26px}
+.ms-loading .eyebrow {color:#f8d9a2}
+.ms-meter {width:min(80%,340px);height:5px;accent-color:var(--red);margin:18px 0}
+.ms-login-button span {
+  display:grid;flex:none;width:17px;height:17px;background:linear-gradient(90deg,transparent 45%,var(--wine) 45% 55%,transparent 55%),
+  linear-gradient(transparent 45%,var(--wine) 45% 55%,transparent 55%),#fff;
+}
+.ms-hint {
+  color:var(--ink);background:color-mix(in srgb,var(--red) 5%,var(--paper));border-radius:16px;
+  padding:16px 18px;font-size:14px;line-height:1.75;overflow-wrap:anywhere;margin:16px 0;
+}
+.ms-hint p {margin:4px 0;font-size:14px}
+.ms-hint summary {cursor:pointer;color:var(--red)}
+.ms-hint code {user-select:all;line-height:1.4;font-size:12px;display:block;margin-top:6px}
+.ms-hint .btn {margin-top:10px}
+.ms-profile p,.ms-record,.ms-row,.ms-office,.receipt-detail {overflow-wrap:anywhere}
+.ms-profile .actions,.ms-office .actions,.ms-record .actions {display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+.ms-tabs {display:flex;align-items:center;justify-content:flex-start;gap:8px;flex-wrap:wrap}
+.ms-tabs a {display:inline-flex;line-height:1.4;font-size:14px;font-weight:560;padding:11px 19px;border-radius:30px;border:1px solid var(--border)}
+.ms-tabs a[aria-current] {color:#fff;background:#86252a;border-color:transparent}
+.ms-tabs a:not([aria-current]):hover {color:var(--red)}
+#office-progress {font-size:13px;margin:16px 0;color:var(--muted);min-height:1.6em}
+#office-view,.ms-grid {display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+.ms-grid {grid-template-columns:1.15fr 1fr}
+.ms-office .profile-card {min-width:0}
+.ms-grid .profile-card {align-self:stretch}
+.ms-office .profile-card h2 {font-size:clamp(21px,2.1vw,29px);line-height:1.35}
+.ms-office .profile-card p:not(.eyebrow) {max-width:56em;color:var(--muted);line-height:1.8;margin-top:12px}
+.ms-row {display:flex;align-items:center;gap:16px;border-top:1px solid var(--border);padding:17px 0;margin-top:5px}
+.ms-row div:first-child {flex:1;min-width:0}
+.ms-row small,.ms-row span,.ms-log {display:block;color:var(--muted);font-size:14px;line-height:1.6}
+.ms-row small {margin-top:4px}
+.ms-row strong {font-size:16px;font-weight:590}
+.ms-inline {display:flex;gap:14px;align-items:end;flex-wrap:wrap;margin:20px 0 0}
+.ms-inline .field {flex:1;min-width:150px}
+.ms-inline .field:first-child {flex:2;min-width:min(220px,100%)}
+.ms-inline .btn {margin-bottom:2px}
+#office-filters {margin:0 0 30px}
+.ms-log {list-style:none;padding:0;max-height:250px;overflow:auto;margin-top:12px}
+.ms-log li {padding:9px 0;display:flex;gap:12px;border-top:1px solid var(--border)}
+.ms-log time {font-variant-numeric:tabular-nums;font-size:13px}
+.ms-dl {display:grid;gap:12px;padding:15px 0;margin:12px 0;border-top:1px solid var(--border)}
+.ms-dl div {display:grid;grid-template-columns:6em 1fr;gap:10px;font-size:14px}
+.ms-dl dt {color:var(--muted)}
+.ms-dl dd {margin:0;white-space:pre-wrap}
+.ms-record form {margin-top:12px}
+@media(max-width:820px){
+  .ms-grid {grid-template-columns:minmax(0,1fr)}
+  .ms-tabs {gap:5px}
+  .ms-tabs a {font-size:13px;padding:10px 13px}
+  .ms-row {flex-wrap:wrap;gap:10px}
+  .ms-row div:first-child {min-width:100%}
+  .ms-inline {gap:12px}
+  .ms-inline .field:first-child {flex:1 1 100%}
+  .ms-dl div {grid-template-columns:5em 1fr}
+}
+@media(max-width:430px){
+  .ms-tabs a{padding:10px 9px;font-size:12px}
+  .ms-office .profile-card {padding-inline:18px}
+}
+
+.ms-resubmit{margin-top:18px;padding-block:12px;border-block:1px solid var(--border);line-height:1.65}
+.ms-resubmit summary{cursor:pointer;font-weight:560;color:var(--red)}
+.ms-resubmit code{font-size:13px;overflow-wrap:anywhere;user-select:all;display:block;padding:9px;background:var(--paper);border-radius:8px}
+.ms-resubmit p{font-size:14px}
