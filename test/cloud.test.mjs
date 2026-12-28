@@ -126,6 +126,9 @@ function tenantMock(t){
   const write=(u,dir,name,bytes=null)=>{
     const meta={name,createdBy:principal(u),lastModifiedBy:principal(u),id:uuid(),eTag:uuid(),
       parentReference:{driveId:dir.drive,id:dir.id},webUrl:'https://'+SITE+'/file',createdDateTime:now()};
+    const path=all.get(key(dir))?.meta.webUrl;
+    meta.webUrl=path?path+'/'+encodeURIComponent(name):'https://'+SITE+'/'+['personal','example','Documents','Apps',
+      '101ID%20Microfilm%202nd','Festival-2027'].join('/');
     if(bytes){
       meta.file={hashes:{quickXorHash:createHash('sha256').update(bytes).digest('base64')}};
       meta.size=bytes.length;meta['@microsoft.graph.downloadUrl']='https://'+SITE+'/qa/'+key(pointer(meta));
@@ -174,23 +177,33 @@ function tenantMock(t){
         fetchFile(u,ref,true);return structuredClone(childOf(ref,name)?.meta||write(u,ref,name));
       },
       write:async(ref,name,value,prev)=>{
-        fetchFile(u,ref,true);const saved=childOf(ref,name);
+        fetchFile(u,prev?pointer(prev):ref,true);const saved=childOf(ref,name);
         if(saved&&!prev)throw ex(409);
         if(prev&&saved.meta.eTag!==prev.eTag)throw ex(412);
         const bytes=textBytes(JSON.stringify(value));
         if(!prev)return write(u,ref,name,bytes);
-        saved.bytes=bytes;saved.meta.size=bytes.length;saved.meta.eTag=uuid();
+        saved.bytes=bytes;saved.meta.size=bytes.length;saved.meta.eTag=uuid();saved.meta.lastModifiedBy=principal(u);
         return structuredClone(saved.meta);
       },
       invite:async(ref,recipient,role)=>{
         const who=members.get(recipient);
         assert.ok(who);fetchFile(u,ref,true);
-        grants.push({ref,user:who.id,role});return {user:principal(who).user,mail:recipient,permission:uuid()};
+        const permission=uuid();grants.push({ref,user:who.id,mail:recipient,role,permission});return {user:principal(who).user,mail:recipient,permission};
       },
       mail:async(to,subject,text,json)=>messages.push({to,subject,text,json}),
-      call:async(path,{method,body})=>{
+      call:async(path,{method,body,missing}={})=>{
         const [,drive,id,action]=path.match(/^\/drives\/([^/]+)\/items\/([\w-]+)(.*)$/);
         const ref={drive,id};
+        if(action.startsWith('/permissions')){
+          fetchFile(u,ref,true);
+          const forItem=grants.filter(g=>key(g.ref)===key(ref));
+          const shape=g=>({id:g.permission,roles:[g.role],grantedToV2:{user:{id:g.user,email:g.mail}}});
+          if(action==='/permissions')return {value:forItem.map(shape)};
+          const grant=forItem.find(g=>g.permission===action.split('/')[2]);
+          if(!grant){if(missing)return null;throw ex(404)}
+          if(method==='DELETE'){grants.splice(grants.indexOf(grant),1);return null}
+          return shape(grant);
+        }
         if(action==='/copy'){
           const source=fetchFile(u,ref);
           const dir={drive:body.parentReference.driveId,id:body.parentReference.id};
@@ -516,4 +529,132 @@ test('identity-only login allows a web PDF and the school form without cloud wri
   assert.ok(offer.includes('forms.cloud.microsoft')&&offer.includes('MF2-regular-'+id));
   assert.ok(!offer.includes(state.paper.schoolEmail)&&!offer.includes(state.paper.id));
   state.paper=null;
+});
+
+async function memberOffice(studio,seat){
+  const {verifySeat}=await import('../lib/committee.mjs');
+  return new Office(studio,await verifySeat(studio,seat)).open();
+}
+async function sampleEntry(a,office){
+  const box=await office.provision(a.u.schoolEmail);
+  await a.studio.bind(box);
+  const person=await a.studio.project({...details(),contact:'not-for-summary',members:'private-member'});
+  const r=await a.studio.deliver(person.event);
+  return office.receive(r.delivery.ticket);
+}
+test('four membership levels, dedicated progress index, role changes, revoke and separate real ACLs',async t=>{
+  const {office,o,a,b,grants}=await setup(t);
+  const entry=await sampleEntry(a,office);
+  const {teamLink}=await import('../lib/committee.mjs');
+  await assert.rejects(office.team.add('external@example.invalid','viewer'));
+  await assert.rejects(office.team.add(o.u.schoolEmail,'progress'));
+  await assert.rejects(office.team.add(b.u.schoolEmail,'root'));
+  const count=grants.length;
+  const restricted=await office.team.add(b.u.schoolEmail,'progress');
+  assert.ok(teamLink(restricted.seat).startsWith(PUBLIC_URL+'#/admin/join?seat='));
+  assert.ok(!teamLink(restricted.seat).includes(b.u.schoolEmail));
+  await assert.rejects(memberOffice(a.studio,restricted.seat),{status:403});
+  await assert.rejects(b.graph.get(pointer(office.meta)),{status:403});
+  await assert.rejects(b.graph.get(office.archive),{status:403});
+  const team=await memberOffice(b.studio,restricted.seat);
+  assert.equal(team.can('board'),true);assert.equal(team.can('read'),false);
+  assert.equal(team.data.entries[0].snapshot.title,entry.snapshot.title);
+  assert.doesNotMatch(JSON.stringify(team.data),/@|not-for-summary|private-member|memo|ticket|archiveId|permission/);
+  await assert.rejects(team.pause(a.u.id,true));await assert.rejects(team.review(entry.id,'accepted','ok'));
+  await assert.rejects(team.team.add(a.u.schoolEmail,'admin'));
+  await assert.rejects(office.team.add(b.u.schoolEmail,'admin'));
+  await office.team.revoke(restricted.key);assert.equal(grants.length,count);
+  await assert.rejects(team.open());await assert.rejects(memberOffice(b.studio,restricted.seat));
+  for(const role of ['viewer','reviewer','admin']){
+    const member=await office.team.add(b.u.schoolEmail,role);
+    const other=await memberOffice(b.studio,member.seat);
+    assert.equal(other.can('read'),true);
+    assert.equal(other.can(),role==='admin');
+    assert.ok((await other.archiveUrl(entry.id)).includes('/Archive/'));
+    if(role==='viewer'){
+      await assert.rejects(other.review(entry.id,'accepted','test'));
+      await assert.rejects(b.graph.write(office.folder,'database.json',{},other.meta),{status:403});
+    }else{
+      await other.review(entry.id,'accepted','ok-'+role);
+      await office.open();assert.equal(office.data.entries[0].memo,'ok-'+role);
+    }
+    if(role==='admin'){
+      const extra=await other.team.add(a.u.schoolEmail,'progress');
+      assert.equal((await memberOffice(a.studio,extra.seat)).can('board'),true);
+      await other.team.revoke(extra.key);
+      await assert.rejects(other.team.revoke(member.key));
+      await other.emailReceipt(entry.id);await office.open();
+      assert.equal(office.data.entries[0].ack.actor,b.u.id);
+    }else{
+      await assert.rejects(other.team.load());await assert.rejects(other.emailReceipt(entry.id));
+    }
+    await office.team.revoke(member.key);
+    await assert.rejects(other.open());assert.equal(other.can('board'),false);
+    await assert.rejects(b.graph.get(pointer(office.meta)),{status:403});
+    assert.equal(grants.length,count);
+  }
+});
+test('a partial grant is rolled back and an inbox item cannot pose as an office permit',async t=>{
+  const {office,o,a,b,grants}=await setup(t);
+  const original=o.graph.invite;
+  let invites=0;
+  o.graph.invite=async(...args)=>{if(++invites===2)throw ex(403);return original(...args)};
+  await assert.rejects(office.team.add(b.u.schoolEmail,'admin'));
+  assert.equal(grants.length,0);
+  await assert.rejects(b.graph.get(office.archive),{status:403});
+  await office.team.load();assert.equal(office.team.data.members[0].status,'disabled');
+  o.graph.invite=original;
+  const dest=await office.provision(a.u.schoolEmail);
+  const id=uuid();
+  const forgery=await a.graph.write(dest,'seat-'+id+'.json',{key:id,schema:'101id-member/v1',role:'admin',
+    mail:a.u.schoolEmail,oid:a.u.id,folder:dest,archive:office.archive,db:pointer(office.meta),intake:office.intake,enabled:true});
+  await assert.rejects(memberOffice(a.studio,forgery.id),/来源/);
+  assert.throws(()=>new Office(a.studio,{role:'admin',account:a.u.id}));
+});
+test('optional email fires only after archive, skips replays and records uncertain delivery without automatic retries',async t=>{
+  const {office,a,o,messages}=await setup(t);
+  const box=await office.provision(a.u.schoolEmail);await a.studio.bind(box);
+  const reg=await a.studio.project(details());
+  const r=await a.studio.deliver(reg.event);
+  await office.holdEntry(r.delivery.ticket);
+  await office.scan(undefined,{mail:true});assert.equal(messages.length,0);
+  const entry=await office.receive(r.delivery.ticket);
+  await office.emailReceipt(entry.id);
+  assert.equal(messages.length,1);assert.equal(messages[0].to,a.u.schoolEmail);
+  assert.equal(messages[0].json.title,entry.snapshot.title);
+  assert.equal(office.data.entries[0].ack.state,'sent');
+  await assert.rejects(office.emailReceipt(entry.id));
+  await office.scan(undefined,{mail:true});assert.equal(messages.length,1);
+  const other=await a.studio.project(details('新片'));await a.studio.deliver(other.event);
+  await office.scan(undefined,{mail:true});
+  await office.scan(undefined,{mail:true});assert.equal(messages.length,2);
+  let tries=0;
+  o.graph.mail=async()=>{tries++;throw new TypeError('lost response')};
+  const next=await a.studio.project(details('重试'));await a.studio.deliver(next.event);
+  assert.match(await office.scan(undefined,{mail:true}),/需核对 1 封/);
+  const last=office.data.entries.find(e=>e.id===next.event);
+  assert.equal(last.ack.state,'unknown');
+  await office.scan(undefined,{mail:true});assert.equal(tries,1);
+  await assert.rejects(office.emailReceipt(next.event));assert.equal(tries,1);
+});
+
+test('film register groups by owner and project, uses the submitted progress and filters exports',async t=>{
+  const {office,a}=await setup(t);
+  const {cloudFilms,filterFilms,exportFilms}=await import('../lib/films.mjs');
+  const reg=await sampleEntry(a,office);
+  await a.studio.stage(reg.project,'launch',{checked:['rules','team'],revision:1,note:'not-for-export'},false);
+  const prep=await a.studio.stage(reg.project,'prepare',{checked:['roles'],revision:1,fileIds:[],note:'ok'},true);
+  const record=await a.studio.deliver(prep.id);
+  await office.holdEntry(record.delivery.ticket);
+  const duplicate={...reg,id:uuid(),author:{...reg.author,id:uuid(),mail:'another@beijing101id.com'}};
+  const rows=cloudFilms({...office.data,entries:[reg,duplicate]});
+  assert.equal(rows.length,2);
+  const found=filterFilms(rows,{word:'测试 actor',kind:'pending',done:'partial',phase:'prepare'});
+  assert.equal(found.length,1);assert.equal(found[0].done,3);assert.equal(found[0].events.length,2);
+  assert.equal(filterFilms(rows,{kind:'regular'}).length,0);
+  assert.equal(filterFilms(rows,{unit:'ai'}).length,0);
+  assert.doesNotMatch(JSON.stringify(exportFilms(found)),/not-for-export|not-for-summary|private-member|another@|\.sharepoint\.com/);
+  const raw=makeEnvelope(a.u,a.studio.data.projects[0],a.studio.findReceipt(prep.id).r,[]);
+  raw.taskCounts.prepare=4;
+  assert.throws(()=>readEnvelope(raw,{id:a.u.id,email:a.u.schoolEmail}));
 });

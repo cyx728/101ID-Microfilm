@@ -102,7 +102,7 @@ input:disabled,textarea:disabled,select:disabled { opacity:.65; background-color
 .form-slot { display:grid; gap:12px; padding:16px 18px; border-radius:14px; background:var(--paper); }
 .form-slot .actions { gap:10px 18px; }
 .form-slot .text-link,.work-pdf { font-size:.86rem; }
-.work-pdf { margin-top:18px; }
+.work-pdf { margin-left:auto; padding-block:4px; }
 .transfer span { white-space:nowrap; }
 .transfer progress { min-width:0; }
 .web-form-cover { text-decoration:none; }
@@ -253,7 +253,7 @@ input:disabled,textarea:disabled,select:disabled { opacity:.65; background-color
 .works-layout .panel + .panel { margin-top:22px; }
 .work-summary h2 { font-size:1.6rem; overflow-wrap:anywhere; text-wrap:wrap; }
 .work-summary p { margin-top:9px; font-size:.92rem; color:var(--muted); }
-.project-status { margin-top:20px; display:flex; flex-wrap:wrap; gap:8px; }
+.project-status { margin-top:16px; display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
 .project-status span { display:flex; align-items:center; gap:6px; color:#754e35; padding:5px 12px; border-radius:50px; background:#f8f2ec; font-size:.79rem; }
 .project-status span:first-child,.sent-label { color:#356147; }
 .project-status span:first-child { background:#eff6f1; }
@@ -265,15 +265,33 @@ progress { appearance:none; height:6px; border:0; border-radius:4px; background:
 progress::-webkit-progress-bar { background:#eee8e2; }
 progress::-webkit-progress-value { background:var(--wine); border-radius:4px; }
 progress::-moz-progress-bar { background:var(--wine); }
-.work-progress progress { display:block; width:100%; margin:18px 0 14px; }
-.progress-row,.receipt-button { display:grid; grid-template-columns:auto 1fr auto auto; gap:16px; align-items:center; padding:18px 0; font-size:.95rem; font-weight:500; }
-.progress-row + .progress-row,.receipt-button + .receipt-button,.my-files > div + div { border-top:1px solid var(--border); }
-.progress-row:hover,.receipt-button:hover { color:var(--wine); }
-.progress-number { font:italic 1.21rem var(--latin); color:#977068; }
-.progress-row > span:nth-child(3) { font-size:.81rem; font-weight:400; }
-.progress-row small,.receipt-button small,.my-files > div > small { display:block; font-size:.77rem; color:var(--muted); margin-top:4px; font-weight:400; }
-.progress-row:last-child,.receipt-button:last-child { padding-bottom:0; }
-.receipt-button { grid-template-columns:auto 1fr auto; text-align:left; width:100%; gap:10px; }
+.film-progress { margin-top:25px; container-type:inline-size; }
+.film-progress-label { display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.film-progress-label strong { font-weight:550; font-size:.92rem; }
+.film-progress-label span { font-size:.8rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+.film-progress progress { display:block; width:100%; height:7px; margin:10px 0 9px; }
+.film-steps { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); margin-inline:-4px; }
+.film-steps a { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:58px; padding:7px 1px; font-size:.84rem; font-weight:550; line-height:1.5; border-radius:9px; transition:background-color .2s,color .2s; }
+.film-steps a + a:before { position:absolute; content:""; left:0; height:28px; width:1px; background:var(--border); }
+.film-steps a:hover,.film-steps a:focus-visible { color:var(--wine); background:color-mix(in srgb,var(--wine) 7%,transparent); }
+.film-steps small { display:inline-flex; align-items:center; gap:3px; font-size:.76rem; font-weight:400; font-variant-numeric:tabular-nums; }
+.film-steps small:not(.sent-label) { color:var(--muted); }
+.film-stage-short { display:none; }
+.film-progress > .help { display:block; margin-top:9px; font-size:.77rem; }
+@container (max-width: 540px) {
+  .film-stage-name { display:none; }
+  .film-stage-short { display:inline; }
+  .film-steps a { font-size:.82rem; }
+}
+@container (max-width: 315px) {
+  .film-steps small .icon { display:none; }
+  .film-steps small { font-size:.72rem; }
+}
+.receipt-button { display:grid; grid-template-columns:auto 1fr auto; align-items:center; padding:18px 0; font-size:.95rem; font-weight:500; text-align:left; width:100%; gap:10px; }
+.receipt-button + .receipt-button,.my-files > div + div { border-top:1px solid var(--border); }
+.receipt-button:hover { color:var(--wine); }
+.receipt-button small,.my-files > div > small { display:block; font-size:.77rem; color:var(--muted); margin-top:4px; font-weight:400; }
+.receipt-button:last-child { padding-bottom:0; }
 .receipt-button .icon:first-child { color:var(--wine); }
 .receipt-detail .file-line { padding:6px 0; }
 .empty-list { text-align:center; padding:36px 0 14px; color:var(--muted); }
@@ -306,7 +324,6 @@ progress::-moz-progress-bar { background:var(--wine); }
   .registration-side .track-summary img { display:none; }
   .works-layout { grid-template-columns:minmax(0,1fr) 290px; gap:16px; }
   .works-layout .panel { padding:22px; }
-  .progress-row { gap:11px; }
 }
 @media(max-width:830px) {
   .page-body { padding-block:24px 56px; }
@@ -404,9 +421,9 @@ progress::-moz-progress-bar { background:var(--wine); }
   .project-context { gap:4px; }
   .project-selector select { padding-left:12px; padding-right:32px; font-size:.87rem; background-position:right 9px center; }
   .work-selector,.stage-project { margin-bottom:14px; }
-  .progress-row { gap:10px; padding:15px 0; font-size:.88rem; }
-  .progress-row > span:nth-child(3) { font-size:.77rem; }
   .work-summary h2 { font-size:1.26rem; }
+  .work-pdf { margin-left:0; }
+  .film-progress { margin-top:18px; }
   .project-status span { font-size:.75rem; }
   .progress-foot small { font-size:.75rem; }
 }

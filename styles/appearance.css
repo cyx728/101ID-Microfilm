@@ -150,7 +150,7 @@
 [data-theme=dark] .track-choice:has(:checked) { background:var(--accent-bg); border-color:var(--wine); }
 [data-theme=dark] .pick-indicator { background:var(--paper); border-color:#877579; }
 [data-theme=dark] .track-choice:has(:checked) .pick-indicator { background:var(--wine); border-color:var(--wine); color:#301417; }
-[data-theme=dark] :is(.track-count,.progress-number) { color:#dfafa2; }
+[data-theme=dark] .track-count { color:#dfafa2; }
 [data-theme=dark] .filter { color:var(--ink); background:var(--panel); }
 [data-theme=dark] :is(.filter[aria-pressed=true],.office-nav a[aria-current]) { background:#ffe4ba; color:#351911; border-color:#ffe4ba; }
 [data-theme=dark] .filter:hover:not([aria-pressed=true]) { background:var(--accent-bg); }

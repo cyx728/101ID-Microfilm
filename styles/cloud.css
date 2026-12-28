@@ -82,3 +82,87 @@
 .ms-capacity{grid-column:1/-1}
 .ms-saved-note{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0;line-height:1.7;color:var(--muted);font-size:14px}
 .ms-code{display:block;margin:14px 0;padding:12px;background:var(--paper);border-radius:10px;overflow-wrap:anywhere;font-size:13px;user-select:all}
+
+/* Film register. One table with an expandable record per work. */
+.film-board{--columns:minmax(155px,1.7fr) minmax(104px,1fr) minmax(108px,1.15fr) minmax(106px,.9fr) minmax(86px,.73fr) 16px;container-type:inline-size;min-width:0}
+.reg-top,.reg-top>div,.reg-count,.reg-pages,.reg-figures,.reg-more summary,.reg-detail li{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.reg-top,.reg-count{justify-content:space-between}
+.reg-top h2{margin:0}
+.reg-figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:6px 12px;margin-top:20px;padding-block:10px 0;border-block:1px solid var(--border)}
+.reg-figures button{text-align:left;border-bottom:3px solid transparent;padding:5px 4px 11px;line-height:1.45}
+.reg-figures span,.reg-info,.reg-count,.reg-pages,.reg-columns{font-size:.81rem;color:var(--muted)}
+.reg-figures strong{display:block;font-size:1.8rem;font-weight:570;font-variant-numeric:tabular-nums;letter-spacing:-.035em}
+.reg-figures button[aria-pressed=true]{border-color:var(--wine);color:var(--wine)}
+.reg-figures button:hover span,.reg-figures button[aria-pressed=true] span{color:var(--wine)}
+.film-board .reg-info{font-size:.83rem!important;margin:14px 0 22px;line-height:1.7}
+.reg-filters{display:grid;grid-template-columns:2fr repeat(3,1fr);gap:14px;align-items:end}
+.reg-filters.advanced{grid-template-columns:repeat(4,1fr);margin-top:14px}
+.reg-filters .field,.reg-filters .field>*{min-width:0}
+.reg-filters .field input,.reg-filters .field select{width:100%;font-size:.87rem;min-height:43px;padding-block:9px}
+.reg-more{margin:15px 0}
+.reg-more summary,.reg-count .text-link{color:var(--wine);cursor:pointer;font-size:.83rem;gap:6px;width:fit-content}
+.reg-more summary::-webkit-details-marker,.film-reg summary::-webkit-details-marker{display:none}
+.reg-more[open] summary svg,.film-reg[open] summary>svg{transform:rotate(180deg)}
+.reg-more.filtered summary:after{content:"";width:6px;height:6px;background:currentColor;border-radius:50%}
+.reg-count{padding-bottom:14px}
+.reg-columns,.film-reg summary{display:grid;grid-template-columns:var(--columns);align-items:center;gap:18px;padding:14px 12px;overflow-wrap:anywhere}
+.reg-columns{background:var(--paper);border-radius:10px;padding-block:10px}
+.film-reg summary{cursor:pointer;list-style:none;border-radius:9px}
+.film-reg summary:hover,.film-reg[open] summary{background:color-mix(in srgb,var(--wine) 4%,transparent)}
+.film-reg summary strong{font-weight:560;font-size:.92rem;display:block;line-height:1.5}
+.film-reg summary small,.film-reg time,.reg-detail small{display:block;color:var(--muted);font-size:.77rem;line-height:1.6;margin-top:3px}
+.film-reg time,.reg-progress{font-variant-numeric:tabular-nums;white-space:nowrap}
+.film-reg .reg-title strong{font-size:1.04rem}
+.reg-progress{font-size:.84rem}
+.reg-progress progress{display:block;width:100%;margin:6px 0 3px}
+.reg-status small.attention{color:var(--wine)}
+.film-reg+.film-reg,.reg-detail li+li{border-top:1px solid var(--border)}
+.reg-detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:20px 40px;padding:21px 12px 26px;font-size:.87rem}
+.reg-meta dl div{display:grid;grid-template-columns:5.1em minmax(0,1fr);gap:8px;margin-bottom:11px}
+.reg-meta dt,.reg-detail code{color:var(--muted)}
+.reg-meta dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.reg-meta .text-link,.reg-detail .text-link{font-size:.81rem}
+.reg-detail ol{padding:0;margin:9px 0 0;list-style:none}
+.reg-detail li{gap:9px;padding:12px 0}
+.reg-detail li div{flex:1;min-width:142px}
+.reg-detail li strong{font-weight:540}
+.reg-detail code{font-size:.78rem}
+.reg-checks{display:grid;text-align:center;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;color:var(--muted);font-size:.78rem;padding:4px 0 13px;border-bottom:1px solid var(--border)}
+.reg-checks b{font-size:.9rem;font-weight:540;color:var(--ink);display:block;margin-top:3px}
+.reg-pages:not(:empty){justify-content:center;gap:24px;padding:18px 0 3px}
+@container (max-width:850px) {
+ .reg-filters,.reg-filters.advanced{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .reg-detail{grid-template-columns:minmax(0,1fr)}
+ .reg-figures{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .reg-columns{display:none}
+ .film-reg summary{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) 18px;gap:11px 15px;padding-inline:5px}
+ .reg-owner{grid-area:2/1}
+ .reg-owner strong:before{content:"负责人　";font-size:.75rem;color:var(--muted)}
+ .reg-date{grid-area:3/1/4/3;display:flex!important;gap:7px}
+ .reg-date br{display:none}
+ .reg-status{grid-area:1/2}
+ .reg-progress{grid-area:2/2}
+ .film-reg summary>svg{grid-area:1/3/3}
+ .reg-count{border-bottom:1px solid var(--border)}
+}
+@container (max-width:490px) {
+ .reg-top>div{width:100%;justify-content:space-between;gap:8px}
+ .reg-filters{gap:10px}
+ .reg-filters .field:first-child:not(.advanced *){grid-column:1/-1}
+ .reg-filters:not(.advanced) .field:last-child{grid-column:1/-1}
+ .reg-figures strong{font-size:1.45rem}
+ .reg-figures span{font-size:.75rem}
+ .reg-detail{padding-inline:1px}
+ .reg-detail code{display:none}
+ .film-reg summary{gap:10px}
+ .film-reg summary strong{font-size:.84rem}
+ .reg-detail li .text-link{font-size:.76rem}
+}
+
+.ms-ack-choice{margin:18px 0 8px;align-items:start;max-width:100%;font-size:.88rem}
+.ms-ack-choice input{flex:none}
+.ms-roles dt{font-weight:560;color:var(--ink)}
+.ms-roles dd{color:var(--muted)}
+.ms-roles div{line-height:1.75}
+.ms-office .ms-row .btn{flex:none}
+@media(max-width:620px){.ms-tabs{gap:6px}.ms-tabs a{white-space:nowrap}.ms-office .ms-row{align-items:flex-start}}

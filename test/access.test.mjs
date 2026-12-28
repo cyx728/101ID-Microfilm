@@ -81,3 +81,17 @@ test('offline bundle contains no previous login methods',()=>{
   assert.doesNotMatch(bundle,/访客登录|校外用户|获取验证码|模拟投稿|体验账号/);
   assert.match(bundle,/报名须知/);
 });
+
+test('the selected film owns its progress and its five stage links inside one card',()=>{
+  const film=(id,checked)=>({id,title:'片子 '+id,leader:'测试',genre:'剧情片',purpose:'direct',revision:1,track:'main',files:[],
+    receipts:[],registrations:[],steps:{launch:{checked}}});
+  Object.assign(state,{available:true,user:{kind:'school',id:'school'},projects:[film('A',['rules','direction']),film('B',[])]});
+  for(const [id,n] of [['A',2],['B',0]]){
+    state.selected=id;
+    const html=pages.worksPage();
+    const summary=html.match(/<section class="panel work-summary">([\s\S]*?)<\/section>/)[1];
+    assert.ok(summary.includes('片子 '+id)&&summary.includes('<progress value="'+n+'" max="15"'));
+    assert.equal((summary.match(/<nav[^>]*class="film-steps">([\s\S]*?)<\/nav>/)[1].match(/href="#\/stage\//g)||[]).length,5);
+    assert.doesNotMatch(html,/class="panel work-progress"/);
+  }
+});
