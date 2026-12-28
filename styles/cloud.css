@@ -193,4 +193,16 @@
 .ms-roles dd{color:var(--muted)}
 .ms-roles div{line-height:1.75}
 .ms-office .ms-row .btn{flex:none}
+.ms-join{min-width:92px}
+.ms-join span{display:inline-flex;align-items:center;gap:7px;border-radius:99px;padding:4px 10px;background:color-mix(in srgb,var(--muted) 10%,transparent);font-size:13px}
+.ms-join span::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.ms-join[data-state="joined"] span{color:var(--ink);background:color-mix(in srgb,#20b878 16%,transparent)}
+.ms-join[data-state="joined"] span::before{background:#15985f}
+.ms-join[data-state="pending"] span::before,.ms-join[data-state="legacy"] span::before{background:#c2882f}
+.ms-batch{list-style:none;padding:0;margin:20px 0;max-height:42vh;overflow:auto}
+.ms-batch li{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.ms-batch small{color:var(--muted)}
+#ms-team textarea{min-height:90px;resize:vertical}
+.ms-office .ms-row:has(.ms-join){flex-wrap:wrap}
+.ms-office .ms-row:has(.ms-join)>div:first-child{min-width:min(210px,100%)}
 @media(max-width:620px){.ms-tabs{gap:6px}.ms-tabs a{white-space:nowrap}.ms-office .ms-row{align-items:flex-start}}

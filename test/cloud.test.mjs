@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {Graph,GraphError,CLIENT,TENANT,SITE,SCOPE,PUBLIC_URL,GRAPH,uuid,now,pointer,safeUrl,child,upload,nextByte,checkHeader,textBytes,schoolFolder} from '../lib/graph.mjs';
 import {verifySchool,validSite,OFFICE_ID,OFFICE_DRIVE,isOfficeAddress,officeAddress} from '../lib/school.mjs';
 import {Studio} from '../lib/studio.mjs';
-import {Office,parseBox} from '../lib/office.mjs';
+import {Office} from '../lib/office.mjs';
 import {readEnvelope,makeEnvelope,formLink,ticket,parseTicket,cloudReceipt,sent} from '../lib/envelope.mjs';
 
 const school=(id=uuid(),upn='student@example.invalid')=>({id,upn,name:'测试',schoolEmail:upn,kind:'school',organizer:id===OFFICE_ID});
@@ -41,15 +41,13 @@ test('auth library is local, integrity-pinned, CSP-restricted and has no mailbox
   assert.match(html,/connect-src 'self' https:\/\/login\.microsoftonline\.com https:\/\/graph\.microsoft\.com/);
   assert.doesNotMatch(html,/unsafe-eval|script-src [^;]*unsafe-inline/);
 });
-test('malformed identifiers, upload addresses and forged inbox bindings fail closed',()=>{
+test('malformed identifiers, upload addresses and tampered delivery codes fail closed',()=>{
   for(const u of ['http://'+SITE+'/files','https://'+SITE+'.evil.invalid/','https://name@'+SITE,'data:,file','https://graph.microsoft.com/','https://unauthorized.sharepoint.com/a'])
     assert.throws(()=>safeUrl(u,true));
   for(const name of ['../office','a/b','%2F','?test','#','file..json','other:abc'])assert.throws(()=>child({drive:OFFICE_DRIVE,id:'ITEMID123'},name));
   for(const value of ['x','-1-','42-','NaN','0'])assert.throws(()=>nextByte([value],42));
   assert.equal(nextByte(['655360-983153'],983154),655360);
   const ref={drive:OFFICE_DRIVE,id:'ITEMID123'};
-  assert.deepEqual(parseBox(ref.drive+'.'+ref.id),ref);
-  assert.throws(()=>parseBox('otherdrive.'+ref.id));
   const code=ticket(ref,'f'.repeat(64));
   assert.deepEqual(parseTicket(code).ref,ref);assert.throws(()=>parseTicket(code+'a'));
 });
@@ -228,28 +226,33 @@ async function setup(t){
   const db=pointer(await o.graph.folder(o.studio.root,'Office'));
   await o.graph.write(db,'database.json',{schema:'101id-office/v1',entries:[],updatedAt:null});
   const office=new Office(o.studio);await office.open();
+  for(const p of [a,b]){
+    p.studio.resolveRecipient=async ref=>{
+      if(!tenant.grants.some(g=>g.ref.id===ref.id&&g.user===o.u.id))await p.graph.invite(ref,o.u.schoolEmail,'read');
+      return o.u.schoolEmail;
+    };
+  }
   return {o,a,b,office,...tenant};
 }
-test('separate drives, a private invitation, automatic scan, archive and per-account pause',async t=>{
+test('private outboxes, automatic follow-up scan, archive and per-account pause',async t=>{
   const {o,a,b,office,grants}=await setup(t);
-  const target=await office.provision(a.u.schoolEmail);
-  assert.equal(grants.length,1);assert.equal(grants[0].role,'write');
-  await assert.rejects(b.studio.bind(target),{status:403});
-  await assert.rejects(a.graph.get(office.folder),{status:403});
-  await assert.rejects(a.graph.list(office.intake),{status:403});
-  await a.studio.bind(target);
+  assert.equal(office.provision,undefined);assert.equal(a.studio.bind,undefined);
+  a.studio.data.box={drive:o.drive,id:'obsolete'};
   const registration=await a.studio.project(details());
   const delivered=await a.studio.deliver(registration.event);
-  assert.equal(delivered.delivery.state,'deposited');
-  assert.equal(office.data.entries.length,0);
-  await office.scan();
+  assert.equal(delivered.delivery.state,'mailed');
+  assert.equal(grants.length,1);assert.equal(grants[0].role,'read');
+  assert.equal(grants[0].ref.drive,a.drive);
+  await assert.rejects(b.graph.get(grants[0].ref),{status:403});
+  await assert.rejects(a.graph.get(office.folder),{status:403});
+  await office.receive(delivered.delivery.ticket);
   assert.equal(office.data.entries.length,1);assert.equal(office.data.entries[0].author.id,a.u.id);
   assert.equal(office.data.accounts.length,1);
   const p=a.studio.data.projects[0];
   const file=await a.studio.storeFile(p,'prepare','outline',new File(['测试'],'outline.txt'),()=>{});
   const stage=await a.studio.stage(p.id,'prepare',{checked:['roles'],revision:p.revision,note:'测试',fileIds:[file.id]},true);
   const receipt=await a.studio.deliver(stage.id);
-  assert.equal(receipt.delivery.state,'deposited');
+  assert.equal(receipt.delivery.state,'mailed');
   await office.pause(a.u.id,true);await office.scan();
   assert.equal(office.data.entries.length,1);
   await assert.rejects(office.receive(receipt.delivery.ticket),/已暂停/);
@@ -331,8 +334,6 @@ test('forged entry, missing permission declaration, extra material and submitter
 
 test('low quota is checked before copying, and matching versions reuse the original archived item',async t=>{
   const {office,a,o}=await setup(t);
-  const box=await office.provision(a.u.schoolEmail);
-  await a.studio.bind(box);
   await a.studio.project({...details(),track:'showcase',purpose:'direct',genre:'轻量创作'});
   const project=a.studio.data.projects[0];
   const film=await a.studio.storeFile(project,'priority','film',new File(['0000ftyp-sample-content'],'film.mp4'),()=>{});
@@ -387,8 +388,6 @@ test('cloud rendering exposes only the current user and public form identifiers'
 
 test('quota snapshots can lag: verified originals are retained until a confirmed copy succeeds',async t=>{
   const {office,a,o,get}=await setup(t);
-  const box=await office.provision(a.u.schoolEmail);
-  await a.studio.bind(box);
   await a.studio.project({...details(),track:'showcase',purpose:'direct',genre:'轻量创作'});
   const p=a.studio.data.projects[0];
   const mockQuota=(graph,id)=>{
@@ -401,6 +400,8 @@ test('quota snapshots can lag: verified originals are retained until a confirmed
   const f=await a.studio.storeFile(p,'priority','film',new File(['0000ftyp-remaining'],'film.mp4'),()=>{});
   const row=await a.studio.stage(p.id,'priority',{checked:[],revision:1,note:'',confirmed:true,fileIds:[f.id]},true);
   const {delivery:{ticket:code}}=await a.studio.deliver(row.id);
+  const box=await a.studio.outbox();
+  await office.mutate(db=>db.sources.push({...box,author:a.u.id}));
   assert.match(await office.scan(),/转入待归档 1 条/);
   assert.equal(office.data.pending.length,1);assert.equal(office.data.entries.length,0);
   const held=await office.holdEntry(code);
@@ -535,11 +536,42 @@ async function memberOffice(studio,seat){
   const {verifySeat}=await import('../lib/committee.mjs');
   return new Office(studio,await verifySeat(studio,seat)).open();
 }
+test('batch input deduplicates, skips existing grants and isolates failures without emailing anyone',async t=>{
+  const {memberList,grantBatch}=await import('../lib/member-status.mjs');
+  const {office,a,b,o,messages}=await setup(t);
+  const {list,duplicates}=memberList(a.u.schoolEmail.toUpperCase()+'， '+b.u.schoolEmail+'\n'+a.u.schoolEmail+'；'+o.u.schoolEmail);
+  assert.deepEqual(list,[a.u.schoolEmail,b.u.schoolEmail,o.u.schoolEmail]);
+  assert.equal(duplicates,1);
+  assert.throws(()=>memberList('someone@example.invalid'));
+  const original=await office.team.add(a.u.schoolEmail,'progress');
+  const results=await grantBatch(office.team,[list[0],list[2],list[1]],'viewer');
+  assert.deepEqual(results.map(r=>r.status),['skipped','failed','added']);
+  const prior=office.team.data.members.find(m=>m.key===original.key);
+  assert.equal(prior.role,'progress');assert.equal(prior.seat,original.seat);
+  assert.equal(messages.length,0);
+});
+test('only the intended school account can record a verified join after opening the dashboard',async t=>{
+  const {office,a,b}=await setup(t);
+  const {acknowledgeJoin}=await import('../lib/member-status.mjs');
+  const member=await office.team.add(b.u.schoolEmail,'progress');
+  const joined=async()=>{await office.team.load(true);return office.team.states.get(member.key)};
+  assert.equal((await joined()).state,'pending');
+  await assert.rejects(a.graph.get(member.join),{status:403});
+  await assert.rejects(memberOffice(a.studio,member.seat));
+  const other=await memberOffice(b.studio,member.seat);
+  await acknowledgeJoin(other);
+  const first=await joined();
+  assert.equal(first.state,'joined');assert.ok(first.at);
+  await acknowledgeJoin(await memberOffice(b.studio,member.seat));
+  assert.deepEqual(await joined(),first);
+  await assert.rejects(b.graph.get(pointer(office.meta)),{status:403});
+  await office.team.revoke(member.key);
+  await assert.rejects(b.graph.get(member.join),{status:403});
+  assert.equal(await joined(),undefined);
+});
 async function sampleEntry(a,office){
-  const box=await office.provision(a.u.schoolEmail);
-  await a.studio.bind(box);
   const person=await a.studio.project({...details(),contact:'not-for-summary',members:'private-member'});
-  const r=await a.studio.deliver(person.event);
+  const r=await a.studio.deliver(person.event,{mail:false});
   return office.receive(r.delivery.ticket);
 }
 test('four membership levels, dedicated progress index, role changes, revoke and separate real ACLs',async t=>{
@@ -594,7 +626,7 @@ test('four membership levels, dedicated progress index, role changes, revoke and
     assert.equal(grants.length,count);
   }
 });
-test('a partial grant is rolled back and an inbox item cannot pose as an office permit',async t=>{
+test('a partial grant is rolled back and a misplaced file cannot pose as an office permit',async t=>{
   const {office,o,a,b,grants}=await setup(t);
   const original=o.graph.invite;
   let invites=0;
@@ -604,16 +636,17 @@ test('a partial grant is rolled back and an inbox item cannot pose as an office 
   await assert.rejects(b.graph.get(office.archive),{status:403});
   await office.team.load();assert.equal(office.team.data.members[0].status,'disabled');
   o.graph.invite=original;
-  const dest=await office.provision(a.u.schoolEmail);
+  const dest=pointer(await o.graph.folder(office.archive,'NotOffice'));
+  await o.graph.invite(dest,a.u.schoolEmail,'write');
   const id=uuid();
   const forgery=await a.graph.write(dest,'seat-'+id+'.json',{key:id,schema:'101id-member/v1',role:'admin',
-    mail:a.u.schoolEmail,oid:a.u.id,folder:dest,archive:office.archive,db:pointer(office.meta),intake:office.intake,enabled:true});
+    mail:a.u.schoolEmail,oid:a.u.id,folder:dest,archive:office.archive,db:pointer(office.meta),enabled:true});
   await assert.rejects(memberOffice(a.studio,forgery.id),/来源/);
   assert.throws(()=>new Office(a.studio,{role:'admin',account:a.u.id}));
 });
 test('optional email fires only after archive, skips replays and records uncertain delivery without automatic retries',async t=>{
   const {office,a,o,messages}=await setup(t);
-  const box=await office.provision(a.u.schoolEmail);await a.studio.bind(box);
+  a.graph.mail=async()=>{};
   const reg=await a.studio.project(details());
   const r=await a.studio.deliver(reg.event);
   await office.holdEntry(r.delivery.ticket);
