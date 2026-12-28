@@ -24,7 +24,7 @@
 .page-body h2 { font-size:1.35rem; font-weight:600; letter-spacing:.01em; }
 .page-body h3 { font-size:1.08rem; }
 .panel { background:white; border:1px solid #e9e5df; box-shadow:0 3px 12px #32130b03; border-radius:22px; min-width:0; }
-.subheading,.form-actions,.progress-foot,.stage-foot,.filter-row,.resource-meta,.preview-info,.stage-project,.work-selector { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.subheading,.form-actions,.progress-foot,.stage-foot,.filter-row,.resource-meta,.preview-info,.stage-project { display:flex; align-items:center; justify-content:space-between; gap:16px; }
 .subheading small,.form-actions small,.progress-foot small,.help,.subtle { font-size:.83rem; color:var(--muted); line-height:1.75; }
 .subheading small,.subheading .text-link { flex-shrink:0; }
 .subheading small b,.field > span b,.witnesses legend b,.slot-title b,.task-intro b { color:var(--red); font-weight:500; }
@@ -196,13 +196,13 @@ input:disabled,textarea:disabled,select:disabled { opacity:.65; background-color
 .create-first { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:20px 25px; margin-bottom:20px; background:#f7eee8; border-color:#eddcd0; }
 .create-first p { font-size:.82rem; line-height:1.65; margin-top:6px; color:#745e50; }
 .create-first .actions { flex-wrap:nowrap; gap:10px; }
-.stage-project,.work-selector { margin-bottom:20px; }
+.stage-project { margin-bottom:20px; }
 .project-selector { display:flex; align-items:center; gap:12px; min-width:0; }
-.project-selector > span,.project-context,.work-selector > span { color:var(--muted); font-size:.87rem; white-space:nowrap; }
+.project-selector > span,.project-context { color:var(--muted); font-size:.87rem; white-space:nowrap; }
 .project-selector select { max-width:min(26vw,390px); width:auto; border-radius:40px; padding:8px 42px 8px 17px; min-height:40px; font-size:.92rem; font-weight:550; }
 .project-context { display:flex; align-items:center; gap:14px; }
 .project-context a { color:var(--wine); width:32px; height:32px; }
-.task-panel,.submission,.works-layout .panel { padding:clamp(23px,2.3vw,36px); }
+.task-panel,.submission,.works-layout { padding:clamp(23px,2.3vw,36px); }
 .task-count { line-height:1.45; font-size:.88rem; white-space:nowrap; color:var(--muted); font-variant-numeric:tabular-nums; }
 .task-count b { color:var(--wine); }
 .task-intro { color:var(--muted); font-size:.92rem; line-height:1.9; margin-top:14px; }
@@ -250,7 +250,11 @@ input:disabled,textarea:disabled,select:disabled { opacity:.65; background-color
 .zero-works h2 { font:550 clamp(1.7rem,2.5vw,2.7rem)/1.35 var(--serif); }
 .zero-works img { width:100%; height:100%; min-height:315px; object-fit:cover; object-position:right bottom; }
 .zero-works p { color:var(--muted); margin:16px 0 24px; }
-.works-layout .panel + .panel { margin-top:22px; }
+.works-list { display:grid; grid-template-columns:minmax(0,1fr); gap:clamp(18px,2.4vw,32px); }
+.work-summary { min-width:0; overflow-wrap:anywhere; }
+.work-records { border-left:1px solid var(--border); padding-left:clamp(20px,2.2vw,34px); }
+.work-records .my-files { border-top:1px solid var(--border); padding-top:20px; margin-top:20px; }
+.work-records .empty-list { padding:22px 0 4px; }
 .work-summary h2 { font-size:1.6rem; overflow-wrap:anywhere; text-wrap:wrap; }
 .work-summary p { margin-top:9px; font-size:.92rem; color:var(--muted); }
 .project-status { margin-top:16px; display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
@@ -323,7 +327,7 @@ progress::-moz-progress-bar { background:var(--wine); }
   .registration-side { position:static; grid-template-columns:1fr 1fr; align-items:start; }
   .registration-side .track-summary img { display:none; }
   .works-layout { grid-template-columns:minmax(0,1fr) 290px; gap:16px; }
-  .works-layout .panel { padding:22px; }
+  .works-layout { padding:22px; }
 }
 @media(max-width:830px) {
   .page-body { padding-block:24px 56px; }
@@ -331,6 +335,7 @@ progress::-moz-progress-bar { background:var(--wine); }
   .page-head-inner { padding-block:22px; }
   .page-head h1 { margin:4px 0 6px; font-size:2.05rem; }
   .stage-layout,.works-layout { grid-template-columns:minmax(0,1fr); gap:20px; }
+  .work-records { border-left:0; border-top:1px solid var(--border); padding:20px 0 0; }
   .timeline { position:static; padding:17px 20px 10px; }
   .timeline h2 { font-size:1rem; }
   .timeline > .text-link { display:none; }
@@ -401,7 +406,7 @@ progress::-moz-progress-bar { background:var(--wine); }
   .stage-layout,.works-layout { gap:15px; }
   .create-first { padding:17px; margin-bottom:15px; gap:12px; }
   .create-first h3 { font-size:1rem; }
-  .task-panel,.submission,.works-layout .panel { padding:20px 17px; }
+  .task-panel,.submission,.works-layout { padding:20px 17px; }
   .task-panel .subheading { flex-wrap:wrap; gap:7px; }
   .task-count { font-size:.78rem; }
   .task-intro { font-size:.87rem; }
@@ -413,14 +418,14 @@ progress::-moz-progress-bar { background:var(--wine); }
   .drop-zone small { display:none; }
   .drop-zone { min-height:70px; }
   .submission .form-actions { flex-direction:column; align-items:stretch; gap:10px; }
-  .submission,.works-layout .panel + .panel { margin-top:15px; }
+  .submission { margin-top:15px; }
   .stage-foot { margin-top:12px; }
   .stage-foot .btn { font-size:.8rem; padding-inline:0; gap:5px; }
   .project-selector { gap:8px; }
-  .project-selector > span,.project-context,.work-selector > span { font-size:.77rem; }
+  .project-selector > span,.project-context { font-size:.77rem; }
   .project-context { gap:4px; }
   .project-selector select { padding-left:12px; padding-right:32px; font-size:.87rem; background-position:right 9px center; }
-  .work-selector,.stage-project { margin-bottom:14px; }
+  .stage-project { margin-bottom:14px; }
   .work-summary h2 { font-size:1.26rem; }
   .work-pdf { margin-left:0; }
   .film-progress { margin-top:18px; }
@@ -435,7 +440,7 @@ progress::-moz-progress-bar { background:var(--wine); }
   .track-choice .track-count { margin-right:12px; }
   .track-choice strong,.track-choice small { display:inline; font-size:.84rem; }
   .track-choice small { font-size:.71rem; margin-left:8px; }
-  .project-context > span,.work-selector > span { display:none; }
+  .project-context > span { display:none; }
   .project-selector select { max-width:58vw; }
   .registration-grid { gap:14px; }
   .stage-head h1 { font-size:1.72rem; }

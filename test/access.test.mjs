@@ -82,18 +82,25 @@ test('offline bundle contains no previous login methods',()=>{
   assert.match(bundle,/报名须知/);
 });
 
-test('the selected film owns its progress and its five stage links inside one card',()=>{
-  const film=(id,checked)=>({id,title:'片子 '+id,leader:'测试',genre:'剧情片',purpose:'direct',revision:1,track:'main',files:[],
-    receipts:[],registrations:[],steps:{launch:{checked}}});
-  Object.assign(state,{available:true,user:{kind:'school',id:'school'},projects:[film('A',['rules','direction']),film('B',[])]});
-  for(const [id,n] of [['A',2],['B',0]]){
-    state.selected=id;
-    const html=pages.worksPage();
-    const summary=html.match(/<section class="panel work-summary">([\s\S]*?)<\/section>/)[1];
-    assert.ok(summary.includes('片子 '+id)&&summary.includes('<progress value="'+n+'" max="15"'));
-    assert.equal((summary.match(/<nav[^>]*class="film-steps">([\s\S]*?)<\/nav>/)[1].match(/href="#\/stage\//g)||[]).length,5);
-    assert.doesNotMatch(html,/class="panel work-progress"/);
+test('all works stack in one list with independent progress, stage links, files and receipts',()=>{
+  const time='2026-12-28T02:20:00Z';
+  const film=(id,checked)=>({id,title:'片子 '+id,leader:'测试',genre:'剧情片',purpose:'direct',revision:1,track:'main',
+    files:[{id:'file-'+id,name:id+'.txt',stage:'prepare',kind:'outline',size:50,createdAt:time}],
+    receipts:[{id:'receipt-'+id,stage:'prepare',submittedAt:time,fileIds:[]}],registrations:[],steps:{launch:{checked}}});
+  Object.assign(state,{available:true,user:{kind:'school',id:'school'},selected:'B',projects:[film('A',['rules','direction']),film('B',[])]});
+  const html=pages.worksPage();
+  assert.doesNotMatch(html,/data-select-project|work-selector|class="panel work-progress"/);
+  const cards=html.match(/<article class="panel works-layout"[\s\S]*?<\/article>/g);
+  assert.equal(cards.length,2);
+  for(const [i,id,n] of [[0,'A',2],[1,'B',0]]){
+    const card=cards[i];
+    assert.ok(card.includes('data-work-id="'+id+'"')&&card.includes('片子 '+id)&&card.includes('<progress value="'+n+'" max="15"'));
+    for(const s of STAGES)assert.ok(card.includes('#/stage/'+s.id+'?project='+id+'"'));
+    assert.ok(card.includes('#/register?edit='+id+'"')&&card.includes('data-action="registration-pdf"'));
+    assert.ok(card.includes('data-id="receipt-'+id+'"')&&card.includes('data-id="file-'+id+'"'));
+    assert.ok(!card.includes('receipt-'+(i?'A':'B')));
   }
+  assert.equal(state.selected,'B');
 });
 
 test('profile lists every film with its own progress, detail link and most recent stage',()=>{

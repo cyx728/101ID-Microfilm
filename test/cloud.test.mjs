@@ -638,6 +638,48 @@ test('optional email fires only after archive, skips replays and records uncerta
   await assert.rejects(office.emailReceipt(next.event));assert.equal(tries,1);
 });
 
+test('selected receipts have two outcomes, a shared public comment, private recipients and safe retries',async t=>{
+  const {office,a,b,messages,o}=await setup(t);
+  const {archiveRows,receiptForm,updateSelection}=await import('../lib/receipt-mail.mjs');
+  const first=await sampleEntry(a,office),second=await sampleEntry(b,office);
+  await office.review(first.id,'accepted','内部备注不发出');
+  const rows=office.data.entries;
+  const html=archiveRows(rows),dialog=receiptForm(rows);
+  assert.equal((html.match(/data-receipt-id/g)||[]).length,2);
+  assert.match(html,/全选当前结果/);
+  const controls={'[data-receipt-all]':{checked:true},'[data-receipt-count]':{},'[data-action="ms-batch-ack"]':{}};
+  const boxes=[{},{}],root={querySelector:q=>controls[q],querySelectorAll:()=>boxes};
+  const all=controls['[data-receipt-all]'];all.closest=()=>root;
+  updateSelection(all);
+  assert.ok(boxes.every(b=>b.checked));assert.equal(controls['[data-receipt-count]'].textContent,'已选 2 条');
+  boxes[1].checked=false;boxes[1].closest=()=>root;updateSelection(boxes[1]);assert.ok(all.indeterminate);
+  assert.equal((dialog.match(/type="radio"/g)||[]).length,2);
+  assert.match(dialog,/已确定[\s\S]*待修改[\s\S]*textarea name="comment"/);
+  assert.ok(!dialog.includes('内部备注不发出'));
+  const ids=[first.id,second.id,first.id],comment='请补全片尾署名。\n修改后再次提交。';
+  await assert.rejects(office.emailReceipts(ids,{review:'new'}));
+  await assert.rejects(office.emailReceipts(ids,{review:'revise',comment:'a'.repeat(1201)}));
+  assert.equal(messages.length,0);
+  const report=await office.emailReceipts(ids,{review:'revise',comment});
+  assert.deepEqual(report,{sent:ids.slice(0,2),issues:[]});
+  assert.deepEqual(messages.map(m=>m.to),[a.u.schoolEmail,b.u.schoolEmail]);
+  for(const [i,m] of messages.entries()){
+    assert.equal(m.json.receipt,ids[i]);assert.equal(m.json.status,'待修改');assert.equal(m.json.comment,comment);
+    assert.ok(m.text.includes(comment)&&m.text.includes('待修改'));
+    assert.ok(!JSON.stringify(m).includes('内部备注不发出')&&!JSON.stringify(m).includes(messages[1-i].to));
+  }
+  await office.open();
+  assert.ok(office.data.entries.every(e=>e.review==='revise'&&e.ack.comment===comment));
+  assert.match(receiptForm(office.data.entries),/name="resend" required/);
+  assert.equal((await office.emailReceipts(ids,{review:'accepted'})).issues.length,2);
+  assert.equal(messages.length,2);
+  const send=o.graph.mail;
+  o.graph.mail=async(...args)=>{if(args[0]===a.u.schoolEmail)throw new GraphError('仅测试',400);return send(...args)};
+  const partial=await office.emailReceipts(ids,{review:'accepted',resend:true});
+  assert.deepEqual(partial.sent,[second.id]);assert.equal(partial.issues[0].id,first.id);
+  assert.equal(messages.at(-1).json.status,'已确定');assert.ok(!messages.at(-1).text.includes(comment));
+});
+
 test('film register groups by owner and project, uses the submitted progress and filters exports',async t=>{
   const {office,a}=await setup(t);
   const {cloudFilms,filterFilms,exportFilms}=await import('../lib/films.mjs');
