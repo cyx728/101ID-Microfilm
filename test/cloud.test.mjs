@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {Graph,GraphError,CLIENT,TENANT,SITE,SCOPE,PUBLIC_URL,GRAPH,uuid,now,pointer,safeUrl,child,upload,nextByte,checkHeader,textBytes,schoolFolder} from '../lib/graph.mjs';
 import {verifySchool,validSite,OFFICE_ID,OFFICE_DRIVE,isOfficeAddress,officeAddress} from '../lib/school.mjs';
+import {TEAM_ROOT,TEAM_OFFICE,TEAM_ARCHIVE,TEAM_SITE} from '../lib/team-site.mjs';
 import {Studio} from '../lib/studio.mjs';
 import {Office} from '../lib/office.mjs';
 import {readEnvelope,makeEnvelope,formLink,ticket,parseTicket,cloudReceipt,sent} from '../lib/envelope.mjs';
@@ -121,12 +122,13 @@ function tenantMock(t){
   const all=new Map(),grants=[],messages=[],members=new Map(),drives=new Map();
   const key=ref=>ref.drive+'/'+ref.id;
   const principal=user=>({user:{id:user.id,email:user.schoolEmail,displayName:user.name}});
-  const write=(u,dir,name,bytes=null)=>{
-    const meta={name,createdBy:principal(u),lastModifiedBy:principal(u),id:uuid(),eTag:uuid(),
+  const write=(u,dir,name,bytes=null,fixedId='')=>{
+    const meta={name,createdBy:principal(u),lastModifiedBy:principal(u),id:fixedId||uuid(),eTag:uuid(),
       parentReference:{driveId:dir.drive,id:dir.id},webUrl:'https://'+SITE+'/file',createdDateTime:now()};
     const path=all.get(key(dir))?.meta.webUrl;
     meta.webUrl=path?path+'/'+encodeURIComponent(name):'https://'+SITE+'/'+['personal','example','Documents','Apps',
       '101ID%20Microfilm%202nd','Festival-2027'].join('/');
+    if(meta.id===TEAM_ROOT.id)meta.webUrl=TEAM_SITE+'/Shared%20Documents/应用/101ID%20Microfilm%202nd/Festival-2027';
     if(bytes){
       meta.file={hashes:{quickXorHash:createHash('sha256').update(bytes).digest('base64')}};
       meta.size=bytes.length;meta['@microsoft.graph.downloadUrl']='https://'+SITE+'/qa/'+key(pointer(meta));
@@ -159,6 +161,12 @@ function tenantMock(t){
     const u=school(id,mail);members.set(mail,u);
     const drive=id===OFFICE_ID?OFFICE_DRIVE:'b!'+uuid();drives.set(drive,id);
     const root=write(u,{drive,id:'ParentRoot'},'Root');
+    if(id===OFFICE_ID){
+      drives.set(TEAM_ROOT.drive,id);
+      write(u,{drive:TEAM_ROOT.drive,id:'AppFolder'},'Festival-2027',null,TEAM_ROOT.id);
+      write(u,TEAM_ROOT,'Office',null,TEAM_OFFICE.id);
+      write(u,TEAM_ROOT,'Archive',null,TEAM_ARCHIVE.id);
+    }
     const graph={
       getToken:async()=>'mock',
       as:()=>graph,root:async()=>root,
@@ -223,7 +231,7 @@ async function setup(t){
   const o=tenant.session(OFFICE_ID,'office@beijing101id.com');
   const a=tenant.session(uuid(),'actor@beijing101id.com'),b=tenant.session(uuid(),'other@beijing101id.com');
   for(const s of [a,b,o])await s.studio.open();
-  const db=pointer(await o.graph.folder(o.studio.root,'Office'));
+  const db=TEAM_OFFICE;
   await o.graph.write(db,'database.json',{schema:'101id-office/v1',entries:[],updatedAt:null});
   const office=new Office(o.studio);await office.open();
   for(const p of [a,b]){
@@ -260,7 +268,8 @@ test('private outboxes, automatic follow-up scan, archive and per-account pause'
   assert.equal(office.data.entries.length,2);
   const entry=office.data.entries[0];
   assert.ok(entry.files[0].archiveId);assert.notEqual(entry.files[0].archiveId,file.item);
-  await assert.rejects(a.graph.get({drive:o.drive,id:entry.files[0].archiveId}),{status:403});
+  assert.notEqual(office.archive.drive,o.drive);
+  await assert.rejects(a.graph.get({drive:TEAM_ROOT.drive,id:entry.files[0].archiveId}),{status:403});
   await assert.rejects(b.graph.get(parseTicket(receipt.delivery.ticket).ref),{status:403});
   await office.review(stage.id,'accepted','内部备注');
   await office.open();assert.equal(office.data.entries[0].review,'accepted');
@@ -344,7 +353,7 @@ test('low quota is checked before copying, and matching versions reuse the origi
   const first=await submit('priority');
   const orig=o.graph.call;
   let remaining=2;
-  o.graph.call=(path,opts)=>path.startsWith('/me/drive?')?Promise.resolve({id:OFFICE_DRIVE,quota:{used:1000-remaining,total:1000,remaining}}):orig(path,opts);
+  o.graph.call=(path,opts)=>path.startsWith('/drives/'+TEAM_ROOT.drive+'?')?Promise.resolve({id:TEAM_ROOT.drive,quota:{used:1000-remaining,total:1000,remaining}}):orig(path,opts);
   await assert.rejects(office.receive(first.delivery.ticket),{status:507});
   assert.equal(office.data.entries.length,0);
   remaining=1000;
@@ -392,10 +401,10 @@ test('quota snapshots can lag: verified originals are retained until a confirmed
   const p=a.studio.data.projects[0];
   const mockQuota=(graph,id)=>{
     const delegate=graph.call;
-    graph.call=(path,opts)=>path.startsWith('/me/drive?')?
+    graph.call=(path,opts)=>path.startsWith(id===TEAM_ROOT.drive?'/drives/'+id+'?':'/me/drive?')?
       Promise.resolve({id,quota:{used:1000,total:1000,remaining:0,state:'critical'}}):delegate(path,opts);
   };
-  mockQuota(o.graph,o.drive);mockQuota(a.graph,a.drive);
+  mockQuota(o.graph,TEAM_ROOT.drive);mockQuota(a.graph,a.drive);
   a.studio.quota={drive:a.drive,percent:100,remaining:0};
   const f=await a.studio.storeFile(p,'priority','film',new File(['0000ftyp-remaining'],'film.mp4'),()=>{});
   const row=await a.studio.stage(p.id,'priority',{checked:[],revision:1,note:'',confirmed:true,fileIds:[f.id]},true);
@@ -437,6 +446,18 @@ test('admin checks only a separate tiny file and refuses to overwrite unrelated 
   await assert.rejects(office.checkWrite(),/未覆盖/);
   assert.equal(office.meta.eTag,version);
   assert.equal(raw.bytes,bad);
+});
+test('changed Word properties cannot replace the exact submitted bytes in the team library',async t=>{
+  const {office,a,o,get}=await setup(t);
+  const {archiveCopy,upload}=await import('../lib/graph.mjs');
+  const src=await a.studio.outbox(),name=uuid()+'.docx';
+  const file=await upload(a.graph,src,name,new Blob(['PK-original']));
+  const dest=pointer(await o.graph.folder(office.archive,uuid()));
+  await upload(o.graph,dest,name,new Blob(['PK-server-added-document-properties']));
+  const copy=await archiveCopy(a.graph,file,o.graph,dest,name);
+  assert.equal(copy.name,name+'.original');
+  assert.deepEqual(get(pointer(copy)).bytes,get(pointer(file)).bytes);
+  assert.equal((await archiveCopy(a.graph,file,o.graph,dest,name)).id,copy.id);
 });
 
 test('an existing read-only grant can be reused and unintended readers or write access are flagged',async()=>{
@@ -536,6 +557,33 @@ async function memberOffice(studio,seat){
   const {verifySeat}=await import('../lib/committee.mjs');
   return new Office(studio,await verifySeat(studio,seat)).open();
 }
+test('old administrator URLs resolve only against the team, retain role and stop after revocation',async t=>{
+  const {office,o,a,b,get}=await setup(t);
+  const {teamLink}=await import('../lib/committee.mjs');
+  const {acknowledgeJoin}=await import('../lib/member-status.mjs');
+  const m=await office.team.add(b.u.schoolEmail,'admin');
+  const legacy='01SIBEKO'+'X'.repeat(26);
+  const saved=get({drive:TEAM_ROOT.drive,id:m.seat});
+  const card=JSON.parse(new TextDecoder().decode(saved.bytes));
+  const originalLink=teamLink(legacy);
+  const newFile=await o.graph.write(TEAM_OFFICE,'legacy-'+legacy+'.json',{...card,legacySeat:legacy});
+  m.legacySeat=legacy;m.seat=newFile.id;
+  await office.team.save();
+  const urlId=new URLSearchParams(new URL(originalLink).hash.split('?')[1]).get('seat');
+  assert.equal(urlId,m.legacySeat);
+  await assert.rejects(memberOffice(a.studio,urlId));
+  const asAdmin=await memberOffice(b.studio,urlId);
+  assert.equal(asAdmin.can('admin'),true);
+  assert.equal(asAdmin.folder.drive,TEAM_ROOT.drive);
+  assert.equal(asAdmin.archive.id,TEAM_ARCHIVE.id);
+  await acknowledgeJoin(asAdmin);
+  await office.team.load(true);
+  assert.equal(office.team.states.get(m.key).state,'joined');
+  await office.team.revoke(m.key);
+  await assert.rejects(memberOffice(b.studio,urlId));
+  assert.equal(JSON.parse(new TextDecoder().decode(get(pointer(newFile)).bytes)).enabled,false);
+  assert.equal(teamLink(m.legacySeat),originalLink);
+});
 test('batch input deduplicates, skips existing grants and isolates failures without emailing anyone',async t=>{
   const {memberList,grantBatch}=await import('../lib/member-status.mjs');
   const {office,a,b,o,messages}=await setup(t);
