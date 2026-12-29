@@ -45,23 +45,32 @@
 :lang(en) .page-body .help { line-height:1.54; }
 :lang(en) .md-tools button:last-child { white-space:nowrap; }
 
+@media(min-width:1121px) {
+  .nav-wrap { grid-template-columns:auto 1fr auto; gap:clamp(12px,1.2vw,22px); padding-inline:clamp(22px,10vw - 99px,70px); }
+  .identity img { flex:none; }
+  #nav { gap:clamp(12px,5.1vw - 45px,43px); }
+  html:lang(en) #nav { gap:clamp(10px,4.2vw - 38px,30px); }
+}
 @media(max-width:1510px) and (min-width:1121px) {
-  .nav-wrap { grid-template-columns:auto 1fr auto; gap:16px; padding-inline:3.1vw; }
-  #nav { gap:1.85vw; }
   .nav-user { --key:30px; gap:8px; }
   .account-btn { padding-inline:12px; }
 }
-@media(max-width:1320px) and (min-width:1121px) {
-  .nav-wrap { gap:12px; padding-inline:2.4vw; }
-  #nav { gap:1.5vw; }
+@media(max-width:1440px) and (min-width:1121px) {
   .identity-line,.wordmark { display:none; }
-  .identity img { width:112px; }
+  .identity img { width:clamp(100px,14vw - 58px,142px); }
+  html #nav > a,html .stage-toggle { font-size:clamp(.82rem,1.1vw,.9rem); }
+  html:lang(en) #nav > a,html:lang(en) .stage-toggle { font-size:clamp(.79rem,1.06vw,.9rem); }
+}
+@media(max-width:1240px) and (min-width:1121px) {
+  .nav-wrap { padding-inline:1.45vw; gap:10px; }
+  .nav-user { --key:27px; gap:6px; }
+  .account-btn { padding-inline:10px; font-size:.82rem; }
 }
 @media(max-width:800px) {
   .identity-line,.wordmark { display:none; }
   .nav-wrap { padding-inline:3vw; }
 }
-@media(max-width:900px), (min-width:1121px) and (max-width:1640px) {
+@media(max-width:900px), (min-width:1121px) and (max-width:1660px) {
   html:lang(en) :is(.wordmark,.identity-line) { display:none; }
 }
 @media(max-width:640px) {

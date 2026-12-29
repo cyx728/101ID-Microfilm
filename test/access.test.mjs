@@ -26,6 +26,8 @@ const {contactPage, contactList, loadContacts}=await import('../lib/contact.mjs'
 const {infoTip}=await import('../lib/info.mjs');
 const {STAGES}=await import('../lib/content.mjs');
 const {profilePage,profilePanel}=await import('../lib/profile.mjs');
+const {layouts}=await import('../lib/workroom.mjs');
+const {renderHeader,pageHeading}=await import('../lib/shell.mjs');
 const {chalkboard}=await import('../lib/room-board.mjs');
 const {adminPage}=await import('../lib/admin.mjs');
 const {home}=await import('../lib/home.mjs');
@@ -157,6 +159,49 @@ test('studio renders one continuous light and lamp pass above the moving tableto
   for(const layer of ['room-light','room-lamplight','desk-depth','room-window'])
     assert.equal(html.split('class="'+layer+'"').length,2);
   assert.ok(html.indexOf('class="desk-depth"')<html.indexOf('class="room-light"'));
+});
+test('the coffee cup is the only check-in control and the film opens the public trailer',()=>{
+  const before={...state};
+  try{
+    Object.assign(state,{available:true,user:null,paper:null,projects:[],checkins:[],cloud:false});
+    const guest=profilePage();
+    assert.match(guest,/data-action="login"[^>]*data-object="coffee"/);
+    assert.doesNotMatch(guest,/data-action="album-checkin"/);
+    assert.match(guest,/data-action="trailer"[^>]*data-object="film"[^>]*aria-label="观看宣传片"/);
+    assert.match(profilePanel('guide'),/咖啡杯[\s\S]*胶片/);
+    for(const {coffee,film,size} of Object.values(layouts)){
+      for(const [x,y,w,h,path] of [coffee,film]){
+        assert.ok(x>=0&&y>=0&&x+w<=size[0]&&y+h<=size[1]&&path.endsWith('Z'));
+      }
+    }
+    state.user={kind:'school',id:'test',name:'测试'};
+    const active=profilePage();
+    assert.equal(active.match(/data-action="album-checkin"/g)?.length,1);
+    assert.match(active,/class="room-desk"[\s\S]*data-action="album-checkin"[^>]*data-object="coffee"[^>]*aria-label="每日签到"/);
+    assert.doesNotMatch(active.split('class="room-controls"')[1],/签到/);
+    state.serverClock={ms:Date.parse('2026-12-29T16:01:00Z'),t:performance.now()};
+    state.checkins=[{key:'slate',at:'2026-12-29T16:00:05.000Z',day:'2026-12-30'}];
+    assert.match(profilePage(),/data-object="coffee"[^>]*aria-label="今日已签到"[^>]*data-claimed="true"/);
+    state.available=false;state.user=null;
+    assert.doesNotMatch(profilePage(),/data-object="coffee"/);
+    assert.match(profilePage(),/data-action="trailer"/);
+  }finally{Object.assign(state,before)}
+});
+test('notices and community have separate active navigation entries and title-only headings',t=>{
+  const head={classList:{toggle(){}},innerHTML:''};
+  const original=document.documentElement;
+  document.documentElement={dataset:{},lang:'zh-CN'};
+  t.mock.method(document,'querySelector',selector=>selector==='#header'?head:null);
+  try{
+    for(const [key,title] of [['announcements','公告'],['community','社区']]){
+      renderHeader(key);
+      assert.ok(head.innerHTML.includes('href="#/'+key+'" aria-current="page">'+title+'</a>'));
+      assert.equal(head.innerHTML.match(/aria-current="page"/g).length,1);
+      const heading=pageHeading(title,'',key+'-head');
+      assert.ok(heading.includes('<h1>'+title+'</h1>'));
+      assert.doesNotMatch(heading,/info-trigger|page-intro/);
+    }
+  }finally{document.documentElement=original}
 });
 test('offline bundle contains no previous login methods',()=>{
   const bundle=readFileSync(new URL('../assets/offline.js',import.meta.url),'utf8');

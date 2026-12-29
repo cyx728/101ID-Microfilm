@@ -9,6 +9,8 @@
 .page-head h1 { font:550 clamp(2.14rem,3.02vw,3.6rem)/1.23 var(--serif); margin:5px 0 7px; }
 .page-intro { font-size:.97rem; color:#f0dfd6; line-height:1.65; text-wrap:balance; }
 .resource-head { --backdrop:url(../assets/alpaca/archive.webp); }
+.announcements-head { --backdrop:url(../assets/alpaca/interview.webp); }
+.community-head { --backdrop:url(../assets/alpaca/bridge.webp); }
 .contact-head { --backdrop:url(../assets/alpaca/postbox.webp); }
 .contact-head:before { background-position:center 34%; }
 dialog.contact-dialog { width:min(550px,100% - 24px); }
