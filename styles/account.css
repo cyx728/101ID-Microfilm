@@ -18,20 +18,17 @@
 #save-hint { font-variant-numeric:tabular-nums; }
 .progress-foot .btn { flex:none; }
 #stage-form[inert] { opacity:.8; }
-.profile-head { --backdrop:url(../assets/backstage.webp); }
-.profile-head:before { background-position:58% 60%; }
-.admin-head { --backdrop:url(../assets/editing.webp); }
-.admin-head:before { background-position:center 49%; }
+.profile-head { --backdrop:url(../assets/alpaca/focus.webp); }
+.admin-head { --backdrop:url(../assets/alpaca/projection.webp); }
 .profile-grid,.admin-columns { display:grid; gap:24px; align-items:start; grid-template-columns:minmax(285px, .85fr) minmax(0,1.88fr); }
 .profile-card { padding:clamp(24px,2.5vw,36px); min-width:0; overflow-wrap:anywhere; }
 .profile-main { display:grid; gap:24px; min-width:0; }
 .draft-link { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; }
 .draft-link > div { min-width:0; }
 .draft-link h3 { margin-bottom:5px; }
-.profile-card > p:not(.eyebrow) { margin-top:9px; font-size:.93rem; line-height:1.82; color:var(--muted); }
+.profile-card > p { margin-top:9px; font-size:.93rem; line-height:1.82; color:var(--muted); }
 .profile-card > .actions { margin-top:22px; flex-wrap:wrap; justify-content:flex-start; }
 .profile-card :is(.btn,.text-link) { font-size:.91rem; }
-.profile-card .eyebrow { font-size:.7rem; margin-bottom:10px; }
 .profile-card .btn:focus-within { outline:2px solid var(--red); outline-offset:3px; }
 .profile-card.password-setup,.profile-card.admin-gate { max-width:525px; margin:16px auto; }
 .password-setup h2 { margin-bottom:22px; }

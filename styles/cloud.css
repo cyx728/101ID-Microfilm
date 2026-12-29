@@ -6,7 +6,6 @@
 }
 .ms-loading-inner { padding:40px 24px;max-width:660px;width:100%;text-align:center; }
 .ms-loading h1 {font-size:clamp(26px,4vw,46px);font-weight:600;letter-spacing:-.03em;margin:10px auto 26px}
-.ms-loading .eyebrow {color:#f8d9a2}
 .ms-meter {width:min(80%,340px);height:5px;accent-color:var(--red);margin:18px 0}
 .ms-operation {margin:24px 0 18px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .ms-operation>div {display:flex;align-items:baseline;justify-content:space-between;gap:16px;font-size:.95rem;line-height:1.55}
@@ -45,7 +44,7 @@
 .ms-office .profile-card {min-width:0}
 .ms-grid .profile-card {align-self:stretch}
 .ms-office .profile-card h2 {font-size:clamp(21px,2.1vw,29px);line-height:1.35}
-.ms-office .profile-card p:not(.eyebrow) {max-width:56em;color:var(--muted);line-height:1.8;margin-top:12px}
+.ms-office .profile-card p {max-width:56em;color:var(--muted);line-height:1.8;margin-top:12px}
 .ms-row {display:flex;align-items:center;gap:16px;border-top:1px solid var(--border);padding:17px 0;margin-top:5px}
 .ms-row div:first-child {flex:1;min-width:0}
 .ms-row small,.ms-row span,.ms-log {display:block;color:var(--muted);font-size:14px;line-height:1.6}

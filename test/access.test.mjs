@@ -35,10 +35,15 @@ test('public entry ignores old browser identities, including registration deep l
   assert.equal(state.available,false);
   for(const html of [home(),pages.registration(new URLSearchParams('mode=direct&track=ai&edit=old')),pages.worksPage(),profilePage(),adminPage(),pages.downloads()]) {
     assert.doesNotMatch(html,forbidden);
+    assert.doesNotMatch(html,/class="eyebrow|my profile/i);
     assert.doesNotMatch(html,/undefined|\[object Object\]/);
   }
   assert.match(pages.registration(new URLSearchParams()),/报名须知/);
   assert.match(pages.downloads(),/download=/);
+  assert.match(home(),/class="still-gallery"/);
+  assert.match(home(),/上一张小羊驼插画/);
+  assert.match(home(),/下一张小羊驼插画/);
+  assert.match(home(),/THE NEXT FRAME/);
   assert.equal(attempts,0);
 });
 test('all public stage pages keep their task lists, dates, and five-step navigation',()=>{

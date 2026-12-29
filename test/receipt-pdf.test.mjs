@@ -1,10 +1,11 @@
 import './print-node.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {writeFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {Graph} from '../lib/graph.mjs';
 import {receiptPdf} from '../lib/receipt-pdf.mjs';
+import {STILLS,receiptStill} from '../lib/alpaca.mjs';
 import {registrationFile} from '../lib/form-pdf.mjs';
 import {materialParts,portion,progressPercent} from '../lib/operation-progress.mjs';
 
@@ -17,9 +18,27 @@ const notice={schema:'101id-microfilm/ack/v1',receipt,stage:'regular',title:'虚
     {kind:'form',name:'参赛报名表.pdf',size:259821},
     {kind:'outline',name:'作品大纲.docx',size:28939}]};
 const save=(name,data)=>{if(process.env.MF_PREVIEW)writeFileSync(join(process.env.MF_PREVIEW,name+'.pdf'),data)};
+const asset=path=>readFileSync(new URL('../'+path,import.meta.url));
+const expectedImage=asset(receiptStill(receipt).thumb);
+
+test('every illustrated receipt has a gallery image and its own small print file',()=>{
+  assert.equal(STILLS.length,24);
+  assert.equal(new Set(STILLS.map(art=>art.key)).size,24);
+  const photos=new Set();
+  for (const art of STILLS) {
+    assert.equal(asset(art.src).toString('ascii',8,12),'WEBP');
+    const jpg=asset(art.thumb);
+    assert.equal(jpg.readUInt16BE(0),0xffd8);
+    assert.ok(jpg.length<102400);
+    photos.add(jpg.toString('base64'));
+  }
+  assert.equal(photos.size,STILLS.length);
+  assert.equal(new Set(Array.from({length:256},(_,i)=>receiptStill(String(i)).key)).size,STILLS.length);
+});
 
 test('receipt mail carries the original JSON and a readable PDF, never a partial acknowledgement',async()=>{
   const pdf=await receiptPdf({...notice,memo:'私有备注请勿输出'});save('sample',pdf);
+  assert.ok(Buffer.from(pdf).includes(expectedImage));
   const graph=new Graph(()=>{}),sent=[];
   graph.call=async(path,init)=>{sent.push(init.body.message);return {status:202}};
   const args=['example@beijing101id.com','[101ID-MF2] 测试','测试回执',notice];
@@ -38,11 +57,13 @@ test('registration, pending, historical receipt and form exports remain distinct
   const snapshot={track:'main',title:'虚构样例',leader:'测试',genre:'剧情片',purpose:'intent',round:'priority'};
   const data={snapshot,submittedAt:notice.submittedAt,receipt,stage:'registration',delivery:{state:'queued'},files:[]};
   const pdf=await receiptPdf(data,{status:'已保存，待投递'});save('signup',pdf);
+  assert.ok(Buffer.from(pdf).includes(expectedImage));
   assert.match((await PDFLib.PDFDocument.load(pdf)).getTitle(),/意向报名回执/);
   const old=await receiptPdf({...data,stage:'首轮 Priority 提交',stageId:'priority',delivery:undefined,
     files:[{kind:'film',originalName:'旧版影片.mp4',bytes:1290000}]});save('old',old);
   assert.match((await PDFLib.PDFDocument.load(old)).getTitle(),/阶段提交回执/);
   const form=await registrationFile(snapshot);
+  assert.ok(!Buffer.from(await form.arrayBuffer()).includes(expectedImage));
   assert.match((await PDFLib.PDFDocument.load(await form.arrayBuffer())).getTitle(),/参赛报名表/);
 });
 test('nested operations use file weights, keep progress monotonic and reserve completion',()=>{

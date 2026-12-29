@@ -16,5 +16,5 @@ const rev=file=>createHash('sha256').update(readFileSync(file)).digest('hex').sl
 const next=readFileSync('index.html','utf8')
   .replace(/data-release="[\w-]+"/,'data-release="'+rev('assets/web.mjs')+'"')
   .replace(/start\.js\?v=[\w-]+/,'start.js?v='+rev('lib/start.js'))
-  .replace(/cloud\.css\?v=[\w-]+/,'cloud.css?v='+rev('styles/cloud.css'));
+  .replace(/styles\/([a-z-]+\.css)(?:\?v=[\w-]+)?/g,(_,file)=>'styles/'+file+'?v='+rev('styles/'+file));
 writeFileSync('index.html',next);
