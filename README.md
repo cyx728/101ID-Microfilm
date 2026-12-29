@@ -2,13 +2,15 @@
 
 北京一零一中国际部第二届微电影节，2026 — 2027。
 
-[进入电影节](https://cyx728.github.io/101ID-Microfilm/)　–　[报名须知](https://cyx728.github.io/101ID-Microfilm/#/register)　–　[电影节进程](https://cyx728.github.io/101ID-Microfilm/#/stage)　–　[下载中心](https://cyx728.github.io/101ID-Microfilm/#/downloads)
+[进入电影节](https://cyx728.github.io/101ID-Microfilm/)　–　[报名须知](https://cyx728.github.io/101ID-Microfilm/#/register)　–　[电影节进程](https://cyx728.github.io/101ID-Microfilm/#/stage)　–　[下载中心](https://cyx728.github.io/101ID-Microfilm/#/downloads)　–　[联系我们](https://cyx728.github.io/101ID-Microfilm/#/contact)
 
 ## 浏览与配乐
 
 在首页「从启幕到红毯」可以翻看 24 张小羊驼插画。每次进入首页时随机展示一张，点击图片可放大，使用画面上的箭头或键盘左右键翻页。
 
 导航栏的 EN / 中 可随时切换界面语言。选择会保存在当前浏览器，并同步到同一站点的其他标签页。切换时保留输入、文件和当前弹窗。作者填写的片名、简介和注释按原文展示。
+
+在「联系我们」中使用学校账号登录，可查看组委会收件邮箱和成员邮箱，点击地址写信或使用旁边的复制按钮。未登录和离线浏览时只显示联系说明。手机登录后，语言、外观与配乐开关移到导航菜单中，顶栏为姓名留出空间。
 
 首页主视觉占满屏幕，滚动可切换至参赛单元、时间线和金荷奖。导航栏的太阳、显示器、月亮依次对应白天、跟随系统和黑夜。首次打开跟随系统，手动选择保存在当前浏览器。正式官网点击人像，使用学校 Microsoft 365 登录或访问个人主页。无需启动本机服务。
 

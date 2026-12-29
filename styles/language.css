@@ -46,25 +46,28 @@
 :lang(en) .page-body .help { line-height:1.54; }
 :lang(en) .md-tools button:last-child { white-space:nowrap; }
 
-@media(max-width:1360px) and (min-width:831px) {
+@media(max-width:1510px) and (min-width:1121px) {
   .nav-wrap { grid-template-columns:auto 1fr auto; gap:16px; padding-inline:3.1vw; }
-  #nav { gap:2.25vw; }
-  :lang(en) :is(.wordmark,.identity-line) { display:none; }
-}
-@media(max-width:1140px) and (min-width:831px) {
-  .nav-user { gap:6px; --key:29px; }
-  .account-btn { min-height:35px; }
   #nav { gap:1.85vw; }
-  .identity-line,.wordmark { display:none; }
-  .identity img { width:clamp(100px,10.75vw,126px); }
+  .nav-user { --key:30px; gap:8px; }
+  .account-btn { padding-inline:12px; }
 }
-@media(max-width:1000px) and (min-width:831px) {
-  .nav-wrap { gap:9px; padding-inline:2.4vw; }
-  .account-btn { width:35px; height:35px; padding:0; }
-  .account-btn span { display:none; }
-  .account-btn .icon { display:inline-block; }
-  :lang(en) #nav { gap:1.5vw; }
-  :lang(en) #nav > a,:lang(en) .stage-toggle { font-size:.85rem; }
+@media(max-width:1320px) and (min-width:1121px) {
+  .nav-wrap { gap:12px; padding-inline:2.4vw; }
+  #nav { gap:1.5vw; }
+  .identity-line,.wordmark { display:none; }
+  .identity img { width:112px; }
+}
+@media(max-width:800px) {
+  .identity-line,.wordmark { display:none; }
+  .nav-wrap { padding-inline:3vw; }
+}
+@media(max-width:900px), (min-width:1121px) and (max-width:1640px) {
+  html:lang(en) :is(.wordmark,.identity-line) { display:none; }
+}
+@media(max-width:640px) {
+  .account-btn[data-action=profile] { width:auto; padding-inline:12px; }
+  .account-btn[data-action=profile] span { display:block; max-width:min(16rem,55vw); }
 }
 @media(max-width:760px) {
   :lang(en) .hero h1 { font-size:clamp(52px,min(16vw,10.4svh),95px); text-align:center; margin-top:14px; }
@@ -89,8 +92,8 @@
   .nav-wrap { padding-inline:3vw; gap:5px; }
   .nav-user { --key:29px; gap:5px; }
   .identity img { width:clamp(85px,25vw,113px); }
-  .account-btn { width:35px; height:35px; min-height:35px; padding:0; }
-  .account-btn span { display:none; }
+  .account-btn:not([data-action=profile]) { width:35px; height:35px; min-height:35px; padding:0; }
+  .account-btn:not([data-action=profile]) span { display:none; }
   .account-btn .icon { display:inline-block; }
   .menu-toggle { width:30px; }
 }
@@ -98,7 +101,8 @@
   .nav-wrap { padding-inline:2.5vw; }
   .nav-user { --key:27px; gap:4px; }
   .identity img { width:clamp(75px,23vw,90px); }
-  .account-btn { width:33px; min-height:33px; height:33px; }
+  .account-btn:not([data-action=profile]) { width:33px; min-height:33px; height:33px; }
+  .account-btn[data-action=profile] .icon { display:none; }
   .menu-toggle { width:27px; }
   .language-switch { font-size:.8rem; }
 }
@@ -107,7 +111,7 @@
   .nav-user { --key:25px; gap:3px; }
   .identity img { width:68px; }
   .menu-toggle { width:24px; }
-  .account-btn { width:31px; min-height:31px; height:31px; }
+  .account-btn:not([data-action=profile]) { width:31px; min-height:31px; height:31px; }
 }
 @media(min-width:761px) and (max-height:675px) {
   :lang(en) .hero h1 { font-size:clamp(48px,min(8.8vw,13.3svh),90px); margin-top:14px; }

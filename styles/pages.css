@@ -9,6 +9,40 @@
 .page-head h1 { font:550 clamp(2.14rem,3.02vw,3.6rem)/1.23 var(--serif); margin:5px 0 7px; }
 .page-intro { font-size:.97rem; color:#f0dfd6; line-height:1.65; text-wrap:balance; }
 .resource-head { --backdrop:url(../assets/alpaca/archive.webp); }
+.contact-head { --backdrop:url(../assets/alpaca/postbox.webp); }
+.contact-head:before { background-position:center 34%; }
+.contact-intro,.contact-access p,.contact-help p { margin:10px 0 24px; color:var(--muted); line-height:1.75; }
+.contact-access { display:grid; grid-template-columns:minmax(230px,39%) 1fr; overflow:hidden; }
+.contact-access img { width:100%; height:100%; object-fit:cover; }
+.contact-access > div,.contact-help { align-self:center; padding:clamp(24px,3.2vw,50px); }
+.contact-list { list-style:none; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:5%; padding:8px clamp(18px,2.2vw,36px); }
+.contact-list li { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:16px 0; min-width:0; }
+.contact-list li:first-child { grid-column:1/-1; border-bottom:1px solid var(--border); flex-wrap:wrap; }
+.contact-list li:first-child strong { margin-right:12px; }
+.contact-list li:first-child a { margin-right:auto; }
+.contact-list li:nth-child(n+4) { border-top:1px solid var(--border); }
+.contact-list a { display:flex; gap:14px; align-items:center; min-width:0; padding-block:7px; color:var(--wine); font-weight:500; }
+.contact-list a span { min-width:0; overflow-wrap:anywhere; user-select:text; }
+.contact-list a:hover span { text-decoration:underline; text-underline-offset:4px; }
+.contact-list button { flex:none; width:38px; height:38px; border:1px solid var(--border); border-radius:50%; color:var(--muted); }
+.contact-list button:hover { color:var(--wine); border-color:currentColor; }
+@media(max-width:970px) {
+  .contact-list { grid-template-columns:1fr; }
+  .contact-list li:nth-child(n+3) { border-top:1px solid var(--border); }
+}
+@media(max-width:680px) {
+  .contact-access { grid-template-columns:1fr; }
+  .contact-access img { height:clamp(128px,42vw,210px); object-position:center 34%; }
+  .contact-list { font-size:.88rem; padding:4px 14px; }
+  .contact-list a { gap:8px; }
+  .contact-list li { padding:10px 0; }
+  .contact-list li:first-child strong { width:100%; margin-right:0; }
+}
+@media(max-width:370px) {
+  .contact-list { padding-inline:10px; font-size:.81rem; }
+  .contact-list a .icon { display:none; }
+  .contact-list button { width:34px; height:34px; }
+}
 .works-head { --backdrop:url(../assets/alpaca/filmstrip.webp); }
 .stage-head .page-head-inner { display:block; padding-block:20px; }
 .register-head { --backdrop:url(../assets/alpaca/instant.webp); }

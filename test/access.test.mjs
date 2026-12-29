@@ -22,6 +22,7 @@ globalThis.localStorage={getItem(){return '{"guest":{"profile":{"kind":"guest","
 const data=await import('../lib/data.mjs');
 const {state,canParticipate}=data;
 const pages=await import('../lib/pages.mjs');
+const {contactPage, contactList, loadContacts}=await import('../lib/contact.mjs');
 const {STAGES}=await import('../lib/content.mjs');
 const {profilePage,profilePanel}=await import('../lib/profile.mjs');
 const {chalkboard}=await import('../lib/room-board.mjs');
@@ -57,6 +58,28 @@ test('all public stage pages keep their task lists, dates, and five-step navigat
     assert.equal((html.match(/class="time-item/g)||[]).length,5);
     assert.doesNotMatch(html,forbidden);
   }
+});
+test('committee contacts stay out of the public preview and require a school session',async()=>{
+  const previous={...state};
+  try{
+    Object.assign(state,{cloud:false,user:null,studio:null,available:false});
+    assert.match(contactPage(),/https:\/\/cyx728\.github\.io\/101ID-Microfilm\/#\/contact/);
+    Object.assign(state,{cloud:true,available:true});
+    assert.match(contactPage(),/data-action="login"/);
+    assert.doesNotMatch(contactPage(),/mailto:|@beijing101id\.com|id="contact-list"/);
+    await loadContacts();
+    assert.equal(attempts,0);
+    state.paper={kind:'school'};
+    assert.match(contactPage(),/data-action="ms-login"/);
+    state.paper=null;
+    state.user={kind:'school',id:'verified'};
+    state.studio={closed:false};
+    assert.match(contactPage(),/id="contact-list"/);
+    const list=contactList(['one@example.invalid','two@example.invalid']);
+    assert.match(list,/mailto:one@example.invalid/);
+    assert.match(list,/mailto:two@example.invalid/);
+    assert.equal(list.match(/data-action="contact-copy"/g).length,2);
+  }finally{Object.assign(state,previous)}
 });
 test('static, unsigned, external, guest, admin and temporary accounts cannot invoke participation',async()=>{
   for(const [available,user] of [[false,{kind:'school'}],[true,null],[true,{kind:'external'}],[true,{kind:'guest'}],[true,{kind:'admin'}],[true,{kind:'school',mustChange:true}]]){

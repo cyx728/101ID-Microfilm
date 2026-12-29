@@ -1,5 +1,5 @@
 /* Account controls, drafts and transfer of a submitted version. */
-@media(min-width:831px) { #nav .mobile-profile { display:none; } }
+@media(min-width:1121px) { #nav .mobile-profile { display:none; } }
 .guest-login { margin-top:12px; }
 .guest-help,.guest-explain { font-size:.8rem; color:var(--muted); text-align:center; margin-top:9px; }
 .visitor-option { padding:12px 14px; border:1px solid #f0dcc4; background:#fff8ee; border-radius:12px; }

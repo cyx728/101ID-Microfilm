@@ -35,41 +35,12 @@
   .score-toggle .i-equalizer path:nth-child(5) { animation-delay:-.2s; }
   @keyframes level { 0%,100% { transform:scaleY(.7); } 28% { transform:scaleY(1); } 63% { transform:scaleY(.38); } }
 }
-@media(min-width:831px) and (max-width:1210px) {
-  .nav-wrap { gap:14px; padding-inline:3vw; }
-  #nav { gap:2.15vw; }
-  .nav-user { --key:30px; gap:8px; }
-  .account-btn { padding-inline:12px; }
-  .account-btn span { max-width:82px; }
-}
-@media(min-width:831px) and (max-width:1060px) {
-  .nav-wrap { grid-template-columns:auto 1fr auto; }
-  .identity-line,.wordmark { display:none; }
-}
-@media(max-width:830px) {
+@media(max-width:1120px) {
   .nav-user { gap:8px; }
 }
 @media(max-width:640px) {
   .nav-wrap { padding-inline:4vw; }
-  .identity-line,.wordmark { display:none; }
   .nav-user { --key:31px; gap:6px; }
-}
-@media(max-width:475px) {
-  .account-btn { width:36px; height:36px; padding:0; }
-  .account-btn span { display:none; }
-  .account-btn .icon { display:inline-block; }
-}
-@media(max-width:375px) {
-  .nav-user { --key:29px; gap:4px; }
-  .identity img { width:clamp(78px,25vw,94px); }
-  .nav-wrap { padding-inline:3vw; gap:6px; }
-  .account-btn { width:34px; height:34px; }
-  .menu-toggle { width:30px; }
-}
-@media(max-width:319px) {
-  .nav-user { --key:27px; gap:3px; }
-  .account-btn { width:31px; }
-  .menu-toggle { width:26px; }
 }
 @media(forced-colors:active) {
   .theme-picker button[aria-pressed=true],.score-toggle.playing { outline:2px solid Highlight; outline-offset:-3px; }
@@ -108,11 +79,11 @@
 [data-theme=dark] .page-head { background:#120f14; }
 [data-theme=dark] .page-head:before { filter:brightness(.8) saturate(.85); }
 [data-theme=dark] .page-head:after { filter:brightness(.67) saturate(.76); }
-@media(min-width:831px) {
+@media(min-width:1121px) {
   [data-theme=dark] .stage-menu { background:#211e21fa; border:1px solid var(--border); }
   [data-theme=dark] .stage-menu a:hover { background:var(--raised); }
 }
-@media(max-width:830px) {
+@media(max-width:1120px) {
   [data-theme=dark] #nav { background:#100e13fa; }
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more) {
