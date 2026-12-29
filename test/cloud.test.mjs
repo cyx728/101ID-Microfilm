@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {Graph,GraphError,CLIENT,TENANT,SITE,SCOPE,PUBLIC_URL,GRAPH,uuid,now,pointer,safeUrl,child,upload,nextByte,checkHeader,textBytes,schoolFolder} from '../lib/graph.mjs';
-import {verifySchool,validSite,OFFICE_ID,OFFICE_DRIVE,isOfficeAddress,officeAddress,committeeEmails,activeEmails,updateCommitteeEmails} from '../lib/school.mjs';
+import {verifySchool,validSite,OFFICE_ID,OFFICE_DRIVE,isOfficeAddress,officeAddress,committeeContacts,activeEmails,directoryRows,contactDraft,updateCommitteeContacts} from '../lib/school.mjs';
 import {TEAM_ROOT,TEAM_OFFICE,TEAM_ARCHIVE,TEAM_SITE} from '../lib/team-site.mjs';
 import {Studio} from '../lib/studio.mjs';
 import {receiptStill} from '../lib/alpaca.mjs';
@@ -39,12 +39,33 @@ test('contacts include only unique active school addresses and only the inbox ow
   const rows=['active','active','disabled','starting','cleanup'].map((status,i)=>({status,mail:'test'+i+'@beijing101id.com',grants:['private']}));
   rows.push({status:'active',mail:rows[0].mail.toUpperCase()},{status:'active',mail:'outside@example.invalid'});
   assert.deepEqual(activeEmails(rows),[rows[0].mail,rows[1].mail]);
-  assert.deepEqual(await committeeEmails({get:async()=>{throw ex(403)}}),[]);
-  await assert.rejects(committeeEmails({get:async()=>({remoteItem:{}})}),GraphError);
-  for(const identity of [school(),school(OFFICE_ID)]){
-    const delegated={guard(){},seat:{role:'admin'},studio:{identity}};
-    await assert.rejects(updateCommitteeEmails(delegated,'v1'),GraphError);
+  assert.deepEqual(await committeeContacts({get:async()=>{throw ex(403)}}),[]);
+  await assert.rejects(committeeContacts({get:async()=>({remoteItem:{}})}),GraphError);
+  for(const [identity,seat] of [[school(),null],[school(),{role:'admin'}],[school(OFFICE_ID),{role:'admin'}]]){
+    const delegated={guard(){},seat,studio:{identity}};
+    await assert.rejects(contactDraft(delegated),GraphError);
+    await assert.rejects(updateCommitteeContacts(delegated,{}),GraphError);
   }
+});
+test('directory upgrades address lists and keeps names attached to their own active school addresses',()=>{
+  const [inbox,first,added,removed]=['inbox','first','added','removed'].map(id=>id+'@beijing101id.com');
+  const outside='outside@example.invalid';
+  const legacy=directoryRows({inbox,members:[first,first.toUpperCase(),inbox,outside,null]});
+  assert.deepEqual(legacy,[
+    {mail:inbox,name:'',grade:'',inbox:true},
+    {mail:first,name:'',grade:'',inbox:false}
+  ]);
+  const members={
+    [removed]:['已停用','12'],[first.toUpperCase()]:[' 测试学生 ','11'],
+    [inbox]:['测试老师','teacher'],[outside]:['外部账号','10']
+  };
+  assert.deepEqual(directoryRows({inbox,members}).map(row=>row.mail),[inbox,removed,first]);
+  assert.deepEqual(directoryRows({inbox,members},[added,first,inbox]),[
+    {mail:inbox,name:'测试老师',grade:'teacher',inbox:true},
+    {mail:added,name:'',grade:'',inbox:false},
+    {mail:first,name:'测试学生',grade:'11',inbox:false}
+  ]);
+  assert.deepEqual(directoryRows({inbox,members:{[inbox]:[{},10],[first]:[null,'constructor']}}),legacy);
 });
 test('auth library is local, integrity-pinned, CSP-restricted and has no mailbox-reading permission',()=>{
   const source=readFileSync(new URL('../lib/school.mjs',import.meta.url),'utf8');

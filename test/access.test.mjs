@@ -23,6 +23,7 @@ const data=await import('../lib/data.mjs');
 const {state,canParticipate}=data;
 const pages=await import('../lib/pages.mjs');
 const {contactPage, contactList, loadContacts}=await import('../lib/contact.mjs');
+const {infoTip}=await import('../lib/info.mjs');
 const {STAGES}=await import('../lib/content.mjs');
 const {profilePage,profilePanel}=await import('../lib/profile.mjs');
 const {chalkboard}=await import('../lib/room-board.mjs');
@@ -54,9 +55,21 @@ test('all public stage pages keep their task lists, dates, and five-step navigat
     const html=pages.stagePage(stage);
     assert.ok(html.includes(stage.date));
     assert.ok(html.includes(stage.body));
-    for(const task of stage.tasks) assert.ok(html.includes(task.title)&&html.includes(task.detail));
+    for(const task of stage.tasks) {
+      assert.ok(html.includes(task.title));
+      assert.ok(html.includes('aria-description="'+task.detail+'"'));
+    }
     assert.equal((html.match(/class="time-item/g)||[]).length,5);
     assert.doesNotMatch(html,forbidden);
+  }
+});
+test('heading tips are non-submitting controls with escaped, translatable descriptions',()=>{
+  assert.equal(infoTip(''),'');
+  const tip=infoTip('说明 "a" <b> & c');
+  assert.match(tip,/^<button type="button" class="info-trigger"/);
+  assert.match(tip,/aria-description="说明 &quot;a&quot; &lt;b&gt; &amp; c"/);
+  for(const page of [home(),contactPage(),pages.registration(new URLSearchParams()),pages.downloads(),pages.worksPage()]){
+    assert.match(page,/<h[12][^>]*>[^<]+<button type="button" class="info-trigger"/);
   }
 });
 test('committee contacts stay out of the public preview and require a school session',async()=>{
@@ -66,7 +79,7 @@ test('committee contacts stay out of the public preview and require a school ses
     assert.match(contactPage(),/https:\/\/cyx728\.github\.io\/101ID-Microfilm\/#\/contact/);
     Object.assign(state,{cloud:true,available:true});
     assert.match(contactPage(),/data-action="login"/);
-    assert.doesNotMatch(contactPage(),/mailto:|@beijing101id\.com|id="contact-list"/);
+    assert.doesNotMatch(contactPage(),/mailto:|@beijing101id\.com|teams\.microsoft\.com|id="contact-list"/);
     await loadContacts();
     assert.equal(attempts,0);
     state.paper={kind:'school'};
@@ -75,11 +88,27 @@ test('committee contacts stay out of the public preview and require a school ses
     state.user={kind:'school',id:'verified'};
     state.studio={closed:false};
     assert.match(contactPage(),/id="contact-list"/);
-    const list=contactList(['one@example.invalid','two@example.invalid']);
-    assert.match(list,/mailto:one@example.invalid/);
-    assert.match(list,/mailto:two@example.invalid/);
-    assert.equal(list.match(/data-action="contact-copy"/g).length,2);
   }finally{Object.assign(state,previous)}
+});
+test('each contact has its own name, grade or teacher label, email, Teams chat and disabled WeChat button',()=>{
+  const people=[
+    {mail:'one+test@example.invalid',name:'学生<测试>',grade:'10',inbox:true},
+    {mail:'two@example.invalid',name:'测试老师',grade:'teacher',inbox:false}
+  ];
+  const list=contactList(people);
+  const rows=list.match(/<tr>\s*<th scope="row">[\s\S]*?<\/tr>/g);
+  assert.equal(rows.length,people.length);
+  assert.match(rows[0],/学生&lt;测试&gt;[\s\S]+组委会收件邮箱[\s\S]+高一/);
+  assert.match(rows[1],/测试老师[\s\S]+教师/);
+  assert.doesNotMatch(rows[1],/组委会收件邮箱/);
+  for(const [i,row] of rows.entries()){
+    const {mail}=people[i];
+    assert.ok(row.includes('href="mailto:'+mail+'"'));
+    assert.match(row,/data-action="contact-copy"/);
+    assert.ok(row.includes('href="https://teams.microsoft.com/l/chat/0/0?users='+encodeURIComponent(mail)+'"'));
+    assert.match(row,/<button [^>]*disabled[^>]*>[\s\S]*?微信（预留）<\/button>/);
+  }
+  assert.match(contactList([{mail:'legacy@example.invalid'}]),/未填写/);
 });
 test('static, unsigned, external, guest, admin and temporary accounts cannot invoke participation',async()=>{
   for(const [available,user] of [[false,{kind:'school'}],[true,null],[true,{kind:'external'}],[true,{kind:'guest'}],[true,{kind:'admin'}],[true,{kind:'school',mustChange:true}]]){
@@ -100,8 +129,14 @@ test('verified school participant receives form, PDF generation and file control
   const registration=pages.registration(new URLSearchParams());
   assert.match(registration,/id="register-form"/);
   assert.match(registration,/data-action="registration-pdf"/);
+  assert.match(registration,/class="info-trigger" id="track-text"/);
   assert.doesNotMatch(registration,/type="file"/);
   state.projects=[{id:'film',title:'合成示例',revision:1,track:'main',receipts:[],steps:{},files:[]}];
+  const tasks=pages.stagePage(STAGES[1]);
+  for(const task of STAGES[1].tasks){
+    assert.ok(tasks.includes('id="task-'+task.key+'" name="checked"'));
+    assert.ok(tasks.includes('<label for="task-'+task.key+'"><strong>'+task.title+'</strong></label>'+infoTip(task.detail)));
+  }
   assert.match(pages.stagePage(STAGES[2]),/type="file"/);
   assert.match(pages.stagePage(STAGES[3]),/data-action="attach-registration"/);
   assert.equal(attempts,0);

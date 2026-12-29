@@ -102,11 +102,11 @@
 .reg-top h2{margin:0}
 .reg-figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:6px 12px;margin-top:20px;padding-block:10px 0;border-block:1px solid var(--border)}
 .reg-figures button{text-align:left;border-bottom:3px solid transparent;padding:5px 4px 11px;line-height:1.45}
-.reg-figures span,.reg-info,.reg-count,.reg-pages,.reg-columns{font-size:.81rem;color:var(--muted)}
+.reg-figures span,.reg-count,.reg-pages,.reg-columns{font-size:.81rem;color:var(--muted)}
 .reg-figures strong{display:block;font-size:1.8rem;font-weight:570;font-variant-numeric:tabular-nums;letter-spacing:-.035em}
 .reg-figures button[aria-pressed=true]{border-color:var(--wine);color:var(--wine)}
 .reg-figures button:hover span,.reg-figures button[aria-pressed=true] span{color:var(--wine)}
-.film-board .reg-info{font-size:.83rem!important;margin:14px 0 22px;line-height:1.7}
+.reg-figures + .reg-filters{margin-top:22px}
 .reg-filters{display:grid;grid-template-columns:2fr repeat(3,1fr);gap:14px;align-items:end}
 .reg-filters.advanced{grid-template-columns:repeat(4,1fr);margin-top:14px}
 .reg-filters .field,.reg-filters .field>*{min-width:0}

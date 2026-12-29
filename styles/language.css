@@ -7,7 +7,7 @@
 @media(max-width:480px) {
   .language-switch button { width:var(--key); }
 }
-.music-choice { margin:20px 0 4px; }
+.music-choice { margin:20px 0 4px; display:flex; align-items:center; }
 :lang(en) .hero h1 { max-width:4.55em; font:500 clamp(66px,min(9vw,15.2svh),156px)/.94 var(--serif); letter-spacing:-.045em; white-space:normal; text-wrap:balance; }
 :lang(en) .festival-label { max-width:min(45vw,560px); font-size:clamp(1rem,1.4vw,1.34rem); line-height:1.4; letter-spacing:.01em; }
 :lang(en) .tagline { letter-spacing:.01em; }
@@ -17,7 +17,6 @@
 :lang(en) .hero-buttons .btn { letter-spacing:0; }
 :lang(en) .stage-menu { width:322px; }
 :lang(en) .unit-copy h3 { font-size:clamp(1.3rem,2.15vw,2.36rem); line-height:1.18; }
-:lang(en) .unit-copy > div { line-height:1.5; }
 :lang(en) .unit:after { background:linear-gradient(0deg,#1b0807fa 2%,#1c0709bd 47%,#17030100 81%); }
 :lang(en) .page-intro { line-height:1.48; }
 :lang(en) .page-head h1 { font-size:clamp(2.12rem,3.45vw,3.85rem); }
@@ -80,7 +79,6 @@
   :lang(en) .stage-menu { max-width:100%; }
   :lang(en) :is(.unit h3,.award-art p) { letter-spacing:0; }
   :lang(en) .unit-copy h3 { font-size:1.52rem; }
-  :lang(en) .unit-copy > div { font-size:.93rem; line-height:1.45; }
   :lang(en) .track-choice { padding-inline:9px; }
   :lang(en) .track-choice strong { font-size:1rem; }
   :lang(en) .workroom[data-layout=portrait] .pin-note { font-size:7.2cqw; }
