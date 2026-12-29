@@ -8,7 +8,8 @@ import {verifySchool,validSite,OFFICE_ID,OFFICE_DRIVE,isOfficeAddress,officeAddr
 import {TEAM_ROOT,TEAM_OFFICE,TEAM_ARCHIVE,TEAM_SITE} from '../lib/team-site.mjs';
 import {Studio} from '../lib/studio.mjs';
 import {discoverCredits,creditUrl,syncCredits} from '../lib/crew-sharing.mjs';
-import {receiptStill,findStill,MOTIONS} from '../lib/alpaca.mjs';
+import {receiptStill,findStill,MOTIONS,ARTWORK} from '../lib/alpaca.mjs';
+import {collectionOf} from '../lib/receipt.mjs';
 import {Office} from '../lib/office.mjs';
 import {readEnvelope,makeEnvelope,formLink,ticket,parseTicket,cloudReceipt,sent} from '../lib/envelope.mjs';
 
@@ -454,6 +455,39 @@ test('the cloud clock prefers Microsoft time and has a credential-free site fall
   await graph.call('/me');await graph.syncClock();
   assert.ok(Math.abs(graph.clock()-service)<2000);
   assert.equal(heads,1);
+});
+test('a private sticker grant is owner-bound, survives a new session and never spends a film budget',async t=>{
+  const {a,o,messages,grants}=await setup(t);
+  const grant={schema:'101id-album-grant/v1',owner:o.u.id,at:now(),keys:ARTWORK.map(c=>c.key)};
+  const name='album-grant.json';
+  const meta=await o.graph.write(o.studio.base,name,grant);
+  await a.graph.write(a.studio.base,name,{...grant,owner:a.u.id});
+  const other=await new Studio(a.graph,a.u).open();
+  assert.equal(other.grant,undefined);
+  await assert.rejects(other.feature('banting'),/自己已获得/);
+  const studio=await new Studio(o.graph,o.u).open();
+  const cards=collectionOf(studio.data.projects,{grant:studio.grant});
+  assert.equal(cards.length,ARTWORK.length);
+  assert.ok(cards.every(c=>c.gift&&!c.daily&&!c.receipt&&c.count===1));
+  assert.equal(studio.data.checkins,undefined);
+  await studio.feature('banting');
+  const session=await new Studio(o.graph,o.u).open();
+  assert.equal(session.data.profile.featured,'banting');
+  await session.feature(MOTIONS[0].key);
+  const daily=await session.checkIn();
+  const updated=collectionOf([],{grant:session.grant,checkins:session.data.checkins});
+  assert.equal(updated.find(c=>c.art.key===daily.key).count,2);
+  assert.equal(updated.length,ARTWORK.length);
+  await session.project(details());
+  const r=session.data.projects[0].registrations[0];
+  assert.deepEqual([r.stickerUnits,r.illustrations.length,r.carry],[1,0,1]);
+  assert.equal(receiptStill(r).key,r.animation);
+  assert.doesNotMatch(JSON.stringify(session.data),/album-grant|giftKeys/);
+  assert.equal(messages.length,0);assert.equal(grants.length,0);
+  await o.graph.write(o.studio.base,name,{...grant,owner:a.u.id},meta);
+  const invalid=await new Studio(o.graph,o.u).open();
+  assert.equal(invalid.grant,null);
+  assert.equal(invalid.data.projects.length,1);
 });
 test('daily check-in converges across two cloud sessions and never goes to the office',async t=>{
   const {a,b,grants,messages}=await setup(t);

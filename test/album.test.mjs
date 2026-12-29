@@ -22,6 +22,21 @@ const base={track:'main',genre:'剧情片',leader:'林同学',purpose:'intent',r
 const work=()=>({id:uuid(),registrations:[],receipts:[]});
 const record=(checked=[],state='mailed')=>({id:uuid(),revision:1,stage:'launch',checked,submittedAt:new Date().toISOString(),
   snapshot:{...base,title:'水面'},answer:'',note:'**镜头**',fileIds:[],delivery:{state}});
+test('gift cards have their own source, download and frame actions without creating a receipt',()=>{
+  const grant={keys:['banting',MOTIONS[0].key],at:'2026-12-29T23:42:48.000Z'};
+  const cards=collectionOf([],{grant});
+  assert.deepEqual(cards.map(c=>c.art.serial),['125','A001']);
+  assert.ok(canFeature([],'banting',[],grant));
+  assert.ok(!canFeature([],'banting'));
+  const detail=albumDetail(cards,'banting','');
+  assert.match(detail,/特别赠送/);
+  assert.doesNotMatch(detail,/活动回执|每日签到/);
+  assert.match(detail,/download="小羊驼-125-新同学你好.webp"/);
+  assert.match(albumDetail(cards,MOTIONS[0].key,''),/\.gif"/);
+  assert.equal(translate('特别赠送'),'Special gift');
+  const next=illustrateReceipt([],uuid(),record(),{grant:{...grant,keys:STILLS.map(s=>s.key)}});
+  assert.deepEqual([next.stickerUnits,next.illustrations.length,next.bonusAnimations.length],[14,0,7]);
+});
 test('a Beijing calendar day grants one still, including after the album is complete',()=>{
   const t=Date.parse('2026-12-31T15:59:59.999Z');
   const first=dailyReward([],[],t);
