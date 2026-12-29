@@ -142,7 +142,14 @@ test('the 20 animated stickers are collected once before repeats, with 18 places
   assert.equal(movies.length,20);assert.equal(movies.reduce((n,c)=>n+c.count,0),21);
   assert.equal(new Set(ARTWORK.map(a=>a.index)).size,124);
   assert.equal(new Set(ARTWORK.map(a=>a.key)).size,124);
+  assert.equal(new Set(ARTWORK.map(a=>a.serial)).size,124);
+  assert.deepEqual(STILLS.map(a=>a.serial),Array.from({length:104},(_,i)=>String(i+1).padStart(3,'0')));
+  assert.deepEqual(movies.map(c=>c.art.serial),Array.from({length:20},(_,i)=>'A'+String(i+1).padStart(3,'0')));
   const movie=movies[0];
+  assert.match(albumSpread(cards,'',6),/#A001/);
+  assert.match(albumSpread(cards,'',6,1),/#A020/);
+  assert.match(albumDetail(movies,movie.art.key,''),/download="小羊驼-A001-挥蹄问好.gif"/);
+  assert.match(rewardPanel({...record([],'deposited'),illustration:movie.art.key,animation:movie.art.key}),/#A001/);
   assert.match(albumDetail(movies,movie.art.key,''),/href="\.\/assets\/stickers\/gif\/[a-z]+\.gif" download="[^"]+\.gif"/);
   assert.match(albumDetail(cards,cards[0].art.key,''),/download="[^"]+\.webp"/);
   assert.equal((albumSpread(cards,'',6).match(/data-action="album-look"/g)||[]).length,18);

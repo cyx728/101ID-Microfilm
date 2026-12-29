@@ -116,7 +116,8 @@ test('an all-motion receipt prints the actual first animated sticker as a still 
   const art=MOTIONS[10];
   const r={...notice,illustration:art.key};
   const copy=receiptCopy(r);
-  assert.ok(copy.zh.artwork.includes(art.title)&&copy.en.artwork.includes(art.en));
+  assert.equal(copy.zh.artwork,'#A011 – '+art.title);
+  assert.equal(copy.en.artwork,'#A011 – '+art.en);
   const pdf=await receiptPdf(r);
   assert.ok(Buffer.from(pdf).includes(asset(art.thumb)));
   assert.ok(!Buffer.from(pdf).includes(expectedImage));
