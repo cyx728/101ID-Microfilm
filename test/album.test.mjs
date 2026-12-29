@@ -225,6 +225,17 @@ test('translations cover the public timeline, every collectible, downloads and m
   assert.equal(translate('A user title'),'A user title');
   assert.equal(translate('校内登录'),'School sign-in');
 });
+test('manual studio lighting overrides the clock and auto restores Beijing sunrise and sunset',()=>{
+  const midday=new Date('2027-01-01T04:00:00Z'),midnight=new Date('2027-01-01T16:00:00Z');
+  for(const date of [midday,midnight,new Date('2027-01-01T09:00:00Z'),new Date('2027-01-01T23:30:00Z')]){
+    assert.equal(daylight(date,'light').night,0);
+    assert.equal(daylight(date,'light').dusk,0);
+    assert.equal(daylight(date,'dark').night,1);
+    assert.equal(daylight(date,'dark').dusk,0);
+    assert.deepEqual(daylight(date,'system'),daylight(date));
+  }
+  assert.ok(daylight(new Date('2027-01-01T23:30:00Z'),'system').dusk>.7);
+});
 test('sky follows the Beijing clock regardless of browser timezone and adapts to daylight length',()=>{
   assert.equal(daylight(new Date('2027-01-01T04:00:00Z')).night,0);
   assert.equal(daylight(new Date('2027-01-01T16:00:00Z')).night,1);

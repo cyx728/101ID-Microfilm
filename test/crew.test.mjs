@@ -69,6 +69,21 @@ test('name and class are required on filled rows and only school addresses can i
   assert.deepEqual(crewAddresses(info,{email:first.email}),[first.email]);
   assert.deepEqual(crewAddresses({...film,members:first.email,contact:first.email},{}),[]);
 });
+test('current registrations omit retired fields without rewriting the contents of old envelopes',()=>{
+  const previous={...film,crew:[first],members:'old notes',rightsNote:'old rights',fileFormat:'MOV',
+    filmMinutes:'2',filmSeconds:'51',frameWidth:'1920',frameHeight:'1080'};
+  const old=cleanDetails(previous);
+  const current=cleanDetails(previous,{registration:true});
+  const saved=cleanDetails({...film,crew:[first]});
+  assert.deepEqual(current,saved);
+  assert.deepEqual(cleanDetails(old),old);
+  assert.equal(formChangeTime({...old,createdAt:before},current,after),before);
+  for(const key of ['members','rightsNote','fileFormat','filmMinutes','filmSeconds','frameWidth','frameHeight']){
+    assert.equal(Object.hasOwn(saved,key),false);
+    assert.equal(old[key],previous[key]);
+  }
+  assert.deepEqual(current.crew,[first]);
+});
 test('legacy receipts keep their original keys while team edits require a new registration PDF',()=>{
   const legacy=cleanDetails({...film,members:'旧分工说明'});
   assert.equal(Object.hasOwn(legacy,'crew'),false);

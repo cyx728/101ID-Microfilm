@@ -131,7 +131,16 @@ test('verified school participant receives form, PDF generation and file control
   assert.match(registration,/data-action="registration-pdf"/);
   assert.match(registration,/class="info-trigger" id="track-text"/);
   assert.doesNotMatch(registration,/type="file"/);
-  state.projects=[{id:'film',title:'合成示例',revision:1,track:'main',receipts:[],steps:{},files:[]}];
+  state.projects=[{id:'film',title:'合成示例',revision:1,track:'main',receipts:[],steps:{},files:[],
+    members:'old free text',rightsNote:'old permissions',filmMinutes:'8',fileFormat:'MOV',
+    crew:[{name:'测试',className:'G11',role:'导演',email:''}]}];
+  const edit=pages.registration(new URLSearchParams('edit=film'));
+  for(const html of [registration,edit]){
+    assert.doesNotMatch(html,/成员与分工|分工说明|成片与授权|old free text|old permissions|name="(?:members|rightsNote|filmMinutes|filmSeconds|fileFormat|frameWidth|frameHeight)"/);
+    for(const k of ['name','className','role','email'])assert.ok(html.includes('data-crew-field="'+k+'"'));
+    assert.match(html,/data-action="crew-import"/);
+  }
+  assert.match(edit,/value="导演"/);
   const tasks=pages.stagePage(STAGES[1]);
   for(const task of STAGES[1].tasks){
     assert.ok(tasks.includes('id="task-'+task.key+'" name="checked"'));
@@ -139,7 +148,14 @@ test('verified school participant receives form, PDF generation and file control
   }
   assert.match(pages.stagePage(STAGES[2]),/type="file"/);
   assert.match(pages.stagePage(STAGES[3]),/data-action="attach-registration"/);
+  for(const stage of [STAGES[2],STAGES[3]])assert.match(pages.stagePage(stage),/name="confirmed" required/);
   assert.equal(attempts,0);
+});
+test('studio renders one continuous light and lamp pass above the moving tabletop',()=>{
+  const html=profilePage();
+  for(const layer of ['room-light','room-lamplight','desk-depth','room-window'])
+    assert.equal(html.split('class="'+layer+'"').length,2);
+  assert.ok(html.indexOf('class="desk-depth"')<html.indexOf('class="room-light"'));
 });
 test('offline bundle contains no previous login methods',()=>{
   const bundle=readFileSync(new URL('../assets/offline.js',import.meta.url),'utf8');
