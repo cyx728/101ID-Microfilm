@@ -410,9 +410,10 @@ test('cloud rendering exposes only the current user and public form identifiers'
   globalThis.window=stub;
   globalThis.sessionStorage={getItem(){return null}};
   const {state,initialize}=await import('../lib/data.mjs');
-  const {registration,receiptDialog}=await import('../lib/pages.mjs');
+  const {registration,receiptDialog,stagePage,worksPage}=await import('../lib/pages.mjs');
+  const {STAGES}=await import('../lib/content.mjs');
   const {portal}=await import('../lib/cloud-ui.mjs');
-  const {profilePage}=await import('../lib/profile.mjs');
+  const {profilePage,profilePanel}=await import('../lib/profile.mjs');
   await initialize();
   assert.equal(state.cloud,true);
   assert.equal(state.available,true);
@@ -422,6 +423,12 @@ test('cloud rendering exposes only the current user and public form identifiers'
   const r={id:uuid(),snapshot:details(),stage:'registration',revision:1,submittedAt:now(),fileIds:[],delivery:{state:'queued'}};
   state.user={...user,cloud:true};state.studio={url:'https://'+SITE+'/test',identity:user,data:{}};
   state.projects=[{...details(),id:uuid(),updatedAt:now(),steps:{},receipts:[],files:[],registrations:[r]}];
+  state.studio.quota={state:'critical',percent:90,remaining:0,total:100*1024**3};
+  const workspace=profilePanel('workspace');
+  assert.match(workspace,/个人 OneDrive/);
+  for(const view of [registration(path),worksPage(),workspace,...STAGES.map(s=>stagePage(s,null))]){
+    assert.doesNotMatch(view,/ms-capacity|微软报告的容量可能滞后/);
+  }
   assert.match(registration(path),/下载报名表 PDF/);
   assert.doesNotMatch(profilePage(),/修改密码|导入迁移包|组委会工作台/);
   assert.doesNotMatch(portal('accounts',path),/ms-create-box|ms-review|ms-scan/);
