@@ -11,6 +11,7 @@
 .resource-head { --backdrop:url(../assets/alpaca/archive.webp); }
 .contact-head { --backdrop:url(../assets/alpaca/postbox.webp); }
 .contact-head:before { background-position:center 34%; }
+.contact-preview { list-style:none; font-size:.92rem; line-height:1.85; overflow-wrap:anywhere; }
 .contact-intro,.contact-access p,.contact-help p { margin:10px 0 24px; color:var(--muted); line-height:1.75; }
 .contact-access { display:grid; grid-template-columns:minmax(230px,39%) 1fr; overflow:hidden; }
 .contact-access img { width:100%; height:100%; object-fit:cover; }
@@ -39,7 +40,7 @@
   .contact-list li:first-child strong { width:100%; margin-right:0; }
 }
 @media(max-width:370px) {
-  .contact-list { padding-inline:10px; font-size:.81rem; }
+  .contact-list { padding-inline:10px; font-size:.8rem; letter-spacing:-.015em; }
   .contact-list a .icon { display:none; }
   .contact-list button { width:34px; height:34px; }
 }
