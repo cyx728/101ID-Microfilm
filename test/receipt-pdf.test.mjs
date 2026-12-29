@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {Graph} from '../lib/graph.mjs';
 import {receiptPdf} from '../lib/receipt-pdf.mjs';
 import {bilingualReceipt,receiptCopy,receiptEmail,feedbackText,stages} from '../lib/receipt-copy.mjs';
-import {STILLS,receiptStill} from '../lib/alpaca.mjs';
+import {STILLS,MOTIONS,receiptStill} from '../lib/alpaca.mjs';
 import {registrationFile} from '../lib/form-pdf.mjs';
 import {materialParts,portion,progressPercent} from '../lib/operation-progress.mjs';
 
@@ -112,6 +112,16 @@ test('both entry languages and a newly earned cover reach form and receipt PDFs'
   assert.match((await PDFLib.PDFDocument.load(pdf)).getTitle(),/春日 \/ Spring Light/);
 });
 
+test('an all-motion receipt prints the actual first animated sticker as a still frame',async()=>{
+  const art=MOTIONS[10];
+  const r={...notice,illustration:art.key};
+  const copy=receiptCopy(r);
+  assert.ok(copy.zh.artwork.includes(art.title)&&copy.en.artwork.includes(art.en));
+  const pdf=await receiptPdf(r);
+  assert.ok(Buffer.from(pdf).includes(asset(art.thumb)));
+  assert.ok(!Buffer.from(pdf).includes(expectedImage));
+  save('animated-cover',pdf);
+});
 test('nested operations use file weights, keep progress monotonic and reserve completion',()=>{
   const amounts=[];
   const [movie,form]=materialParts(portion((msg,n)=>amounts.push(progressPercent(n)),.1,.9),[{size:900},{size:100}]);

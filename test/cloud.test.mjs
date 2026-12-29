@@ -309,7 +309,7 @@ test('private outboxes, automatic follow-up scan, archive and per-account pause'
   assert.equal(office.data.entries.length,2);
   const entry=office.data.entries[0];
   const key=receipt.illustrations[0].key;
-  assert.equal(receipt.illustrations.length,3);
+  assert.equal(receipt.illustrations.length,14);
   assert.equal(entry.illustration,key);
   const materialDir={drive:office.archive.drive,id:entry.folderId};
   const bytes=async name=>Buffer.from(get(pointer(await o.graph.find(materialDir,name))).bytes);

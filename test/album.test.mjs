@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID as uuid} from 'node:crypto';
-import {ARTWORK,STILLS,MOTIONS,drawIllustrations,receiptStill,validDraws} from '../lib/alpaca.mjs';
+import {ARTWORK,STILLS,MOTIONS,receiptStill,validDraws} from '../lib/alpaca.mjs';
 import {readFileSync} from 'node:fs';
 import {collectionOf,canFeature,illustrateReceipt,receiptRecord} from '../lib/receipt.mjs';
 import {makeEnvelope,readEnvelope,cleanDetails,cleanStep} from '../lib/envelope.mjs';
@@ -22,73 +22,117 @@ const base={track:'main',genre:'剧情片',leader:'林同学',purpose:'intent',r
 const work=()=>({id:uuid(),registrations:[],receipts:[]});
 const record=(checked=[],state='mailed')=>({id:uuid(),revision:1,stage:'launch',checked,submittedAt:new Date().toISOString(),
   snapshot:{...base,title:'水面'},answer:'',note:'**镜头**',fileIds:[],delivery:{state}});
-test('one persistent illustration per newly submitted task, distinct across films and retries',()=>{
+test('only confirmed receipts unlock stickers and retries preserve both pools',()=>{
   const a=work(),b=work(),all=[a,b];
   const queued=illustrateReceipt(all,a.id,record(['rules','team','direction'],'queued'));
-  assert.ok(validDraws(queued));assert.equal(queued.illustrations.length,3);
+  assert.ok(validDraws(queued));assert.equal(queued.illustrations.length,14);
   a.receipts.push(queued);
   assert.equal(collectionOf(all).length,0);
   assert.equal(canFeature(all,queued.illustrations[0].key),false);
   queued.delivery.state='linked';assert.equal(collectionOf(all).length,0);
   queued.delivery.state='mailed';
   assert.deepEqual(illustrateReceipt(all,a.id,queued).illustrations,queued.illustrations);
-  assert.equal(collectionOf(all).length,4);
+  assert.equal(collectionOf(all).length,15);
   assert.ok(canFeature(all,queued.illustrations[1].key));
   assert.equal(canFeature([b],queued.illustrations[1].key),false);
-  assert.equal(illustrateReceipt(all,a.id,record(['team'])).illustrations.length,1);
+  assert.equal(illustrateReceipt(all,a.id,record(['team'])).illustrations.length,0);
   const other=illustrateReceipt(all,b.id,record(['rules','team']));
   b.receipts.push(other);
-  assert.equal(collectionOf(all).length,7);
+  assert.equal(collectionOf(all).length,30);
   assert.equal(receiptStill(receiptRecord(a.id,queued,[])).key,queued.illustrations[0].key);
   a.receipts.push(queued);
-  assert.equal(collectionOf(all).length,7);
+  assert.equal(collectionOf(all).length,30);
   assert.equal(canFeature(all,'../other.svg'),false);
   assert.equal(validDraws({...queued,illustrations:[queued.illustrations[0],queued.illustrations[0]]}),false);
 });
-test('complete a collection without repetitions, then keep new draws within a batch distinct',()=>{
-  const history=[];
-  for(let i=0;i<104;i++){
-    const r=record();
-    const illustrations=drawIllustrations(history,r);
-    history.push({...r,illustrations});
-  }
-  assert.equal(new Set(history.map(r=>receiptStill(r).key)).size,104);
-  const next=drawIllustrations(history,record(['direction','team','rules']));
-  assert.equal(new Set(next.map(d=>d.key)).size,3);
+test('legacy ownership stays intact without inventing historical archive covers',()=>{
   const legacy=record();
   assert.equal(receiptStill(legacy),undefined);
   const old=collectionOf([{receipts:[legacy]}]);
   assert.equal(old.length,1);
   assert.equal(old[0].art,collectionOf([{receipts:[legacy]}])[0].art);
 });
-test('three files and three new tasks award nine stills, one motion and a permanent first cover',()=>{
-  const p=work(),files=[uuid(),uuid(),uuid()],checked=['film','form','outline'];
-  const raw={...record(checked),stage:'priority',fileIds:files};
-  const first=illustrateReceipt([p],p.id,raw);
-  assert.equal(first.illustrations.length,9);
-  assert.deepEqual(first.illustrations.slice(0,6).map(i=>i.fileId),files.flatMap(f=>[f,f]));
-  assert.deepEqual(first.illustrations.slice(6).map(i=>i.task),checked);
-  assert.equal(first.illustration,first.illustrations[0].key);
-  assert.equal(receiptStill({...first,illustration:first.illustrations[1].key}).key,first.illustration);
-  assert.ok(validDraws(first));
-  for(const bad of [{animation:'./hack.gif'},{animation:[first.animation]},{fileIds:files.slice().reverse()},
-      {illustrations:first.illustrations.slice(1)},{illustration:first.illustrations[1].key}])
-    assert.equal(validDraws({...first,...bad}),false);
-  assert.equal(new Set(first.illustrations.map(a=>a.key)).size,9);
-  p.receipts.push(first);
-  assert.equal(collectionOf([p]).length,10);
-  assert.equal(collectionOf([p]).filter(c=>c.art.animated).length,1);
-  assert.ok(canFeature([p],first.animation));
-  assert.deepEqual(illustrateReceipt([p],p.id,raw),first);
-  const panel=rewardPanel(first);
-  assert.equal((panel.match(/data-action="album-look"/g)||[]).length,10);
-  assert.match(panel,/静态贴画 9 张 \/ 动态贴画 1 张/);
-  const second=illustrateReceipt([p],p.id,{...raw,id:uuid()});
-  assert.equal(second.illustrations.length,6);
-  assert.notEqual(second.animation,first.animation);
-  assert.ok(validDraws(second));
-  p.receipts.push(second);
-  assert.equal(collectionOf([p]).length,17);
+const submit=(all,p,stage,fileCount=0,checked=[])=>{
+  const raw={...record(checked),stage,fileIds:Array.from({length:fileCount},()=>uuid())};
+  const r=illustrateReceipt(all,p.id,raw);
+  assert.ok(validDraws(r),stage+' failed validation');
+  (stage==='registration'?p.registrations:p.receipts).push(r);
+  assert.deepEqual(illustrateReceipt(all,p.id,raw),r);
+  return r;
+};
+const collected=all=>collectionOf(all).filter(c=>!c.art.animated);
+test('the 104 stills require two films, with either window, optional signup, different tracks and file counts',()=>{
+  for(const intent of [false,true])for(const firstStage of ['launch','prepare'])for(const fileCount of [1,3]){
+    const all=[work(),work()];
+    for(const [n,p] of all.entries()){
+      if(intent)assert.equal(submit(all,p,'registration').illustrations.length,1);
+      const order=firstStage==='launch'?['launch','prepare']:['prepare','launch'];
+      for(const stage of order){
+        const tasks=STAGES.find(s=>s.id===stage).tasks.map(t=>t.key);
+        const r=submit(all,p,stage,stage==='prepare'&&n===1?1:0,tasks);
+        assert.equal(r.illustrations.length,stage==='launch'&&intent?13:14);
+        assert.equal(r.bonusAnimations.length,0);
+      }
+      assert.equal(collected(all).length,52*n+28);
+      const r=submit(all,p,n?'regular':'priority',fileCount,['rights','quality','credits']);
+      assert.equal(r.illustrations.length,24);
+      assert.deepEqual(r.illustrations.filter(i=>i.fileId).map(i=>i.fileId),r.fileIds.flatMap(id=>[id,id]));
+      assert.equal(r.illustration,r.illustrations[0].key);
+      assert.equal(new Set(r.illustrations.map(i=>i.key)).size,24);
+      assert.equal(collected(all).length,52*(n+1));
+      assert.ok(collected(all).every(c=>c.count===1));
+      assert.match(rewardPanel(r),/静态贴画 24 张 \/ 动态贴画 1 张/);
+      if(!n)assert.equal(submit(all,p,'regular',fileCount).illustrations.length,0);
+    }
+    assert.deepEqual(collected(all).map(c=>c.art.index),STILLS.map(a=>a.index));
+    const indices=collectionOf(all).map(c=>c.art.index);
+    assert.deepEqual(indices,[...indices].sort((a,b)=>a-b));
+    const third=work();all.push(third);
+    const reg=submit(all,third,'registration');
+    assert.deepEqual([reg.stickerUnits,reg.illustrations.length,reg.bonusAnimations.length,reg.carry],[1,0,0,1]);
+    assert.equal(receiptStill(reg).key,reg.animation);
+    const first=submit(all,third,'launch');
+    assert.deepEqual([first.stickerUnits,first.illustrations.length,first.bonusAnimations.length,first.carry],[13,0,7,0]);
+    assert.match(rewardPanel(first),/静态贴画 0 张 \/ 动态贴画 8 张/);
+    const next=submit(all,third,'prepare',1);
+    assert.equal(next.bonusAnimations.length,7);
+    const movie=submit(all,third,'regular',3);
+    assert.equal(movie.bonusAnimations.length,12);
+    assert.equal(new Set([movie.animation,...movie.bonusAnimations]).size,13);
+    assert.equal(collected(all).length,104);
+    assert.equal(collectionOf(all).filter(c=>c.art.animated).length,20);
+    assert.equal(submit(all,third,'priority',3).stickerUnits,0);
+  }
+});
+test('near completion, one missing still wins first, then bonus motions and an odd credit carry over',()=>{
+  const first=work(),second=work(),extra=work(),all=[first,second,extra];
+  for(const p of [first,second])for(const stage of ['launch','prepare','priority'])submit(all,p,stage);
+  const last=second.receipts.at(-1);
+  const missing=last.illustrations.pop().key;
+  last.stickerUnits--;
+  const r=submit(all,extra,'prepare',1,['roles']);
+  assert.deepEqual(r.illustrations.map(a=>a.key),[missing]);assert.equal(receiptStill(r).key,missing);
+  assert.equal(r.bonusAnimations.length,6);assert.equal(r.carry,1);
+  assert.equal(collected(all).length,104);
+  const other=work();all.push(other);
+  const signup=submit(all,other,'registration');
+  assert.equal(signup.bonusAnimations.length,1);assert.equal(signup.carry,0);
+  assert.equal(validDraws({...r,bonusAnimations:['../../unknown']}),false);
+  assert.equal(validDraws({...r,illustration:r.animation}),false);
+  assert.equal(validDraws({...r,carry:8}),false);
+  assert.equal(validDraws({...r,fileIds:[uuid()]}),false);
+});
+test('queued registrations do not consume a stage and can reconcile with later successful deliveries',()=>{
+  const p=work(),all=[p];
+  const pending=illustrateReceipt(all,p.id,{...record([],'queued'),stage:'registration'});
+  p.registrations.push(pending);
+  const a=submit(all,p,'launch');
+  assert.equal(a.stickerUnits,14);
+  const adjusted=illustrateReceipt(all,p.id,pending,{beforeDelivery:true});
+  assert.equal(adjusted.illustrations.length,0);
+  assert.equal(adjusted.animation,pending.animation);
+  const anchored=illustrateReceipt(all,p.id,a,{beforeDelivery:true});
+  assert.deepEqual(anchored,a);
 });
 test('the 20 animated stickers are collected once before repeats, with 18 places per spread and GIF downloads',()=>{
   const p=work();
@@ -109,7 +153,8 @@ test('each motion has an independent transparent GIF, a looping web preview and 
   const read=url=>readFileSync(new URL('../'+url,import.meta.url));
   const files=new Set();
   for(const art of MOTIONS){
-    const gif=read(art.gif),preview=read(art.src),poster=read(art.thumb);
+    const gif=read(art.gif),preview=read(art.src),poster=read(art.poster);
+    assert.equal(read(art.thumb).readUInt16BE(0),0xffd8);
     assert.equal(gif.toString('ascii',0,6),'GIF89a',art.key);
     assert.equal(gif.readUInt16LE(6),512);assert.equal(gif.readUInt16LE(8),512);
     assert.ok(gif.includes('NETSCAPE2.0')&&gif.at(-1)===0x3b);
@@ -119,7 +164,7 @@ test('each motion has an independent transparent GIF, a looping web preview and 
     assert.ok(preview.includes('ANIM')&&preview.includes('ANMF'));
     assert.equal(poster.toString('ascii',8,12),'WEBP');
     assert.ok(!poster.includes('ANIM'));
-    files.add(art.gif);files.add(art.thumb);files.add(art.src);
+    files.add(art.gif);files.add(art.poster);files.add(art.src);
   }
   assert.equal(files.size,60);
 });

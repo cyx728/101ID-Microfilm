@@ -2,6 +2,11 @@
 .earned { margin:10px 0 20px; padding:15px; border:1px solid var(--border); border-radius:15px; background:var(--paper); }
 .earned > div:first-child { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; font-size:.95rem; }
 .earned .text-link { font-size:.9rem; }
+.earned > .receipt-pair { margin-top:6px; color:var(--muted); font-size:.92rem; }
+.earned-more { margin-top:16px; border-top:1px solid var(--border); padding-top:12px; }
+.earned-more summary,.art-explainer summary { cursor:pointer; font-weight:550; }
+.earned-more summary .receipt-pair { display:inline-flex; flex-flow:row wrap; gap:3px 9px; }
+.art-explainer p { margin-top:6px; font-weight:400; }
 .earned { container-type:inline-size; }
 dialog:has(.receipt-detail .earned-list > :nth-child(5)) { width:min(790px,95vw); }
 .earned-list { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:15px 10px; margin-top:12px; }
@@ -42,6 +47,8 @@ dialog:is(.album-modal,.illustration-modal) .modal-close:hover { background:#100
 .collection header { padding-right:43px; gap:6px 20px; }
 .collection header h2,.album-meta h2 { font:600 clamp(1.38rem,2.05vw,1.95rem)/1.35 var(--serif); }
 .collection header > span,.collection footer > span { font-size:.94rem; color:#f2dcbb; }
+.album-counts { display:flex; align-items:center; flex-wrap:wrap; gap:4px 18px; margin-left:auto; font-variant-numeric:tabular-nums; }
+.album-counts > span { white-space:nowrap; }
 .album-filters { margin:16px 0 20px; gap:9px; }
 .album-filters button { color:#fff5df; background:#fff5db0d; border:1px solid #ffebc845; border-radius:100px; padding:7px 15px; font-size:.9rem; min-height:36px; }
 .album-filters button span { font-variant-numeric:tabular-nums; margin-left:4px; }
@@ -109,6 +116,7 @@ dialog.illustration-modal { width:min(1090px,96vw,max(640px,126svh)); background
   .album-slot { height:100%; max-height:max(125px,calc((94svh - 260px)/3)); aspect-ratio:auto; }
 }
 @media(max-width:790px) {
+  .album-counts { margin-left:0; gap:4px 12px; }
   .album-binding { grid-template-columns:repeat(3,minmax(0,1fr)); padding:16px; gap:14px; background:#f0dfbe; }
   .album-leaf { display:contents; }
   .album-leaf+.album-leaf:not(:has(.album-print)) { display:none; }
