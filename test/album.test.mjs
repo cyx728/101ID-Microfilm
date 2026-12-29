@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID as uuid} from 'node:crypto';
-import {STILLS,drawIllustrations,receiptStill,validDraws} from '../lib/alpaca.mjs';
+import {ARTWORK,STILLS,MOTIONS,drawIllustrations,receiptStill,validDraws} from '../lib/alpaca.mjs';
+import {readFileSync} from 'node:fs';
 import {collectionOf,canFeature,illustrateReceipt,receiptRecord} from '../lib/receipt.mjs';
 import {makeEnvelope,readEnvelope,cleanDetails,cleanStep} from '../lib/envelope.mjs';
 import {validateProject,filmName,formChangeTime,languageFields,projectDetails,sameTitle} from '../lib/rules.mjs';
@@ -10,6 +11,12 @@ import {translate} from '../lib/i18n.mjs';
 import {STAGES,RESOURCES} from '../lib/content.mjs';
 import {markdown,markdownText} from '../lib/markdown.mjs';
 import {changeSelection} from '../lib/editor.mjs';
+
+globalThis.location=new URL('https://example.invalid/#/profile');
+const stub={addEventListener(){},matches(){return false}};
+globalThis.window=stub;
+globalThis.document={baseURI:location.href,querySelector:()=>stub,addEventListener(){}};
+const {albumDetail,albumSpread,rewardPanel}=await import('../lib/album.mjs');
 
 const base={track:'main',genre:'剧情片',leader:'林同学',purpose:'intent',round:'priority'};
 const work=()=>({id:uuid(),registrations:[],receipts:[]});
@@ -25,16 +32,16 @@ test('one persistent illustration per newly submitted task, distinct across film
   queued.delivery.state='linked';assert.equal(collectionOf(all).length,0);
   queued.delivery.state='mailed';
   assert.deepEqual(illustrateReceipt(all,a.id,queued).illustrations,queued.illustrations);
-  assert.equal(collectionOf(all).length,3);
+  assert.equal(collectionOf(all).length,4);
   assert.ok(canFeature(all,queued.illustrations[1].key));
   assert.equal(canFeature([b],queued.illustrations[1].key),false);
   assert.equal(illustrateReceipt(all,a.id,record(['team'])).illustrations.length,1);
   const other=illustrateReceipt(all,b.id,record(['rules','team']));
   b.receipts.push(other);
-  assert.equal(collectionOf(all).length,5);
+  assert.equal(collectionOf(all).length,7);
   assert.equal(receiptStill(receiptRecord(a.id,queued,[])).key,queued.illustrations[0].key);
   a.receipts.push(queued);
-  assert.equal(collectionOf(all).length,5);
+  assert.equal(collectionOf(all).length,7);
   assert.equal(canFeature(all,'../other.svg'),false);
   assert.equal(validDraws({...queued,illustrations:[queued.illustrations[0],queued.illustrations[0]]}),false);
 });
@@ -49,8 +56,72 @@ test('complete a collection without repetitions, then keep new draws within a ba
   const next=drawIllustrations(history,record(['direction','team','rules']));
   assert.equal(new Set(next.map(d=>d.key)).size,3);
   const legacy=record();
-  assert.equal(receiptStill(legacy),receiptStill(legacy.id));
-  assert.equal(collectionOf([{receipts:[legacy]}])[0].art,receiptStill(legacy.id));
+  assert.equal(receiptStill(legacy),undefined);
+  const old=collectionOf([{receipts:[legacy]}]);
+  assert.equal(old.length,1);
+  assert.equal(old[0].art,collectionOf([{receipts:[legacy]}])[0].art);
+});
+test('three files and three new tasks award nine stills, one motion and a permanent first cover',()=>{
+  const p=work(),files=[uuid(),uuid(),uuid()],checked=['film','form','outline'];
+  const raw={...record(checked),stage:'priority',fileIds:files};
+  const first=illustrateReceipt([p],p.id,raw);
+  assert.equal(first.illustrations.length,9);
+  assert.deepEqual(first.illustrations.slice(0,6).map(i=>i.fileId),files.flatMap(f=>[f,f]));
+  assert.deepEqual(first.illustrations.slice(6).map(i=>i.task),checked);
+  assert.equal(first.illustration,first.illustrations[0].key);
+  assert.equal(receiptStill({...first,illustration:first.illustrations[1].key}).key,first.illustration);
+  assert.ok(validDraws(first));
+  for(const bad of [{animation:'./hack.gif'},{animation:[first.animation]},{fileIds:files.slice().reverse()},
+      {illustrations:first.illustrations.slice(1)},{illustration:first.illustrations[1].key}])
+    assert.equal(validDraws({...first,...bad}),false);
+  assert.equal(new Set(first.illustrations.map(a=>a.key)).size,9);
+  p.receipts.push(first);
+  assert.equal(collectionOf([p]).length,10);
+  assert.equal(collectionOf([p]).filter(c=>c.art.animated).length,1);
+  assert.ok(canFeature([p],first.animation));
+  assert.deepEqual(illustrateReceipt([p],p.id,raw),first);
+  const panel=rewardPanel(first);
+  assert.equal((panel.match(/data-action="album-look"/g)||[]).length,10);
+  assert.match(panel,/静态贴画 9 张 \/ 动态贴画 1 张/);
+  const second=illustrateReceipt([p],p.id,{...raw,id:uuid()});
+  assert.equal(second.illustrations.length,6);
+  assert.notEqual(second.animation,first.animation);
+  assert.ok(validDraws(second));
+  p.receipts.push(second);
+  assert.equal(collectionOf([p]).length,17);
+});
+test('the 20 animated stickers are collected once before repeats, with 18 places per spread and GIF downloads',()=>{
+  const p=work();
+  for(let i=0;i<21;i++)p.receipts.push(illustrateReceipt([p],p.id,record()));
+  const cards=collectionOf([p]),movies=cards.filter(c=>c.art.animated);
+  assert.equal(MOTIONS.length,20);assert.equal(ARTWORK.length,124);
+  assert.equal(movies.length,20);assert.equal(movies.reduce((n,c)=>n+c.count,0),21);
+  assert.equal(new Set(ARTWORK.map(a=>a.index)).size,124);
+  assert.equal(new Set(ARTWORK.map(a=>a.key)).size,124);
+  const movie=movies[0];
+  assert.match(albumDetail(movies,movie.art.key,''),/href="\.\/assets\/stickers\/gif\/[a-z]+\.gif" download="[^"]+\.gif"/);
+  assert.match(albumDetail(cards,cards[0].art.key,''),/download="[^"]+\.webp"/);
+  assert.equal((albumSpread(cards,'',6).match(/data-action="album-look"/g)||[]).length,18);
+  assert.equal((albumSpread(cards,'',6,1).match(/data-action="album-look"/g)||[]).length,2);
+  assert.match(albumDetail(movies,movies[19].art.key,'',6),/data-page="1"/);
+});
+test('each motion has an independent transparent GIF, a looping web preview and a reduced-motion still',()=>{
+  const read=url=>readFileSync(new URL('../'+url,import.meta.url));
+  const files=new Set();
+  for(const art of MOTIONS){
+    const gif=read(art.gif),preview=read(art.src),poster=read(art.thumb);
+    assert.equal(gif.toString('ascii',0,6),'GIF89a',art.key);
+    assert.equal(gif.readUInt16LE(6),512);assert.equal(gif.readUInt16LE(8),512);
+    assert.ok(gif.includes('NETSCAPE2.0')&&gif.at(-1)===0x3b);
+    const control=gif.indexOf(Buffer.from([0x21,0xf9,0x04]));
+    assert.ok(control>0&&(gif[control+3]&1));
+    assert.equal(preview.toString('ascii',8,12),'WEBP');
+    assert.ok(preview.includes('ANIM')&&preview.includes('ANMF'));
+    assert.equal(poster.toString('ascii',8,12),'WEBP');
+    assert.ok(!poster.includes('ANIM'));
+    files.add(art.gif);files.add(art.thumb);files.add(art.src);
+  }
+  assert.equal(files.size,60);
 });
 test('committee receives a validated cover, no personal collection or other profile metadata',()=>{
   const user={id:uuid(),schoolEmail:'example@beijing101id.com'};
@@ -95,7 +166,7 @@ test('safe Markdown is rendered without HTML injection or remote embeds, text ex
 });
 test('translations cover the public timeline, every collectible, downloads and mixed progress text',()=>{
   const values=STAGES.flatMap(s=>[s.title,s.short,s.intro,s.date,s.action,s.body,...s.tasks.flatMap(t=>[t.title,t.detail])]);
-  for(const s of [...values,...STILLS.flatMap(s=>[s.title,s.alt]),...RESOURCES.map(r=>r.name),
+  for(const s of [...values,...ARTWORK.flatMap(s=>[s.title,s.alt]),...RESOURCES.map(r=>r.name),
      '已集齐 9 / 104 张','已自动保存 – 2027.05.14 11:00','播放背景音乐《光落幕起》','作品已提交 3 次','共 9 项资源']){
     assert.doesNotMatch(translate(s),/[\p{Script=Han}]/u,s);
   }

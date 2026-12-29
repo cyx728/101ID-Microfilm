@@ -1,11 +1,12 @@
 /* Share the navigation row across languages, including smaller phones. */
 .language-switch {
-  color:#fff7eb; background:#290e1036; border:1px solid #fff1dc50;
-  width:calc(var(--key) + 6px); height:calc(var(--key) + 6px); border-radius:50%;
-  font-size:.87rem; font-weight:550; line-height:1; flex-shrink:0;
+  font-size:.85rem; font-weight:600; line-height:1; flex-shrink:0;
 }
-.language-switch:hover { background:#fff1dc21; }
-.language-switch:focus-visible { outline:2px solid #fff6e9; outline-offset:2px; }
+.language-switch button { border-radius:100px; width:calc(var(--key) + 4px); font:inherit; padding:0; }
+.language-switch [lang=en] { font-size:.93em; }
+@media(max-width:480px) {
+  .language-switch button { width:var(--key); }
+}
 .music-choice { margin:20px 0 4px; }
 :lang(en) .hero h1 { max-width:4.55em; font:500 clamp(66px,min(9vw,15.2svh),156px)/.94 var(--serif); letter-spacing:-.045em; white-space:normal; text-wrap:balance; }
 :lang(en) .festival-label { max-width:min(45vw,560px); font-size:clamp(1rem,1.4vw,1.34rem); line-height:1.4; letter-spacing:.01em; }
@@ -93,7 +94,7 @@
   .account-btn .icon { display:inline-block; }
   .menu-toggle { width:30px; }
 }
-@media(max-width:389px) {
+@media(max-width:414px) {
   .nav-wrap { padding-inline:2.5vw; }
   .nav-user { --key:27px; gap:4px; }
   .identity img { width:clamp(75px,23vw,90px); }
@@ -101,9 +102,10 @@
   .menu-toggle { width:27px; }
   .language-switch { font-size:.8rem; }
 }
-@media(max-width:335px) {
-  .nav-user { --key:26px; gap:3px; }
-  .identity img { width:71px; }
+@media(max-width:365px) {
+  .nav-wrap { padding-inline:2vw; gap:3px; }
+  .nav-user { --key:25px; gap:3px; }
+  .identity img { width:68px; }
   .menu-toggle { width:24px; }
   .account-btn { width:31px; min-height:31px; height:31px; }
 }

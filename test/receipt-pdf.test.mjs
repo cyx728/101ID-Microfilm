@@ -11,7 +11,7 @@ import {registrationFile} from '../lib/form-pdf.mjs';
 import {materialParts,portion,progressPercent} from '../lib/operation-progress.mjs';
 
 const receipt='00000000-0000-4000-8000-000000000001';
-const notice={schema:'101id-microfilm/ack/v1',receipt,stage:'regular',title:'虚构样例 – 风吹过放映室',
+const notice={schema:'101id-microfilm/ack/v1',receipt,illustration:STILLS[46].key,stage:'regular',title:'虚构样例 – 风吹过放映室',
   submittedAt:'2027-05-13T15:48:12.000Z',receivedAt:'2027-05-13T16:05:26.000Z',verifiedAt:'2027-05-14T01:05:31.000Z',
   status:'待修改',comment:'请补全片尾的音乐授权信息，并重新导出成片。\n保留原片名，在第二轮常规投稿页提交新版本即可。',
   fingerprint:'0123456789abcdef'.repeat(4),files:[
@@ -20,7 +20,7 @@ const notice={schema:'101id-microfilm/ack/v1',receipt,stage:'regular',title:'虚
     {kind:'outline',name:'作品大纲.docx',size:28939}]};
 const save=(name,data)=>{if(process.env.MF_PREVIEW)writeFileSync(join(process.env.MF_PREVIEW,name+'.pdf'),data)};
 const asset=path=>readFileSync(new URL('../'+path,import.meta.url));
-const expectedImage=asset(receiptStill(receipt).thumb);
+const expectedImage=asset(receiptStill(notice).thumb);
 
 test('every illustrated receipt has a gallery image and its own small print file',()=>{
   assert.equal(STILLS.length,104);
@@ -35,7 +35,8 @@ test('every illustrated receipt has a gallery image and its own small print file
     photos.add(jpg.toString('base64'));
   }
   assert.equal(photos.size,STILLS.length);
-  assert.equal(new Set(Array.from({length:256},(_,i)=>receiptStill(String(i)).key)).size,24);
+  assert.equal(receiptStill({receipt,receivedAt:notice.receivedAt}),undefined);
+  assert.equal(receiptCopy({...notice,illustration:undefined}).zh.artwork,undefined);
 });
 
 test('bilingual archive receipts preserve the original fields, artwork, notes and time zone',async()=>{
@@ -89,7 +90,7 @@ test('receipt mail carries the original JSON and a readable PDF, never a partial
 });
 test('registration, pending, historical receipt and form exports remain distinct',async()=>{
   const snapshot={track:'main',title:'虚构样例',leader:'测试',genre:'剧情片',purpose:'intent',round:'priority'};
-  const data={snapshot,submittedAt:notice.submittedAt,receipt,stage:'registration',delivery:{state:'queued'},files:[]};
+  const data={snapshot,submittedAt:notice.submittedAt,receipt,illustration:notice.illustration,stage:'registration',delivery:{state:'queued'},files:[]};
   const pdf=await receiptPdf(data,{status:'已保存，待投递'});save('signup',pdf);
   assert.ok(Buffer.from(pdf).includes(expectedImage));
   assert.match((await PDFLib.PDFDocument.load(pdf)).getTitle(),/意向报名回执/);

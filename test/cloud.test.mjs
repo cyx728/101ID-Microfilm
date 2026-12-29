@@ -7,6 +7,7 @@ import {Graph,GraphError,CLIENT,TENANT,SITE,SCOPE,PUBLIC_URL,GRAPH,uuid,now,poin
 import {verifySchool,validSite,OFFICE_ID,OFFICE_DRIVE,isOfficeAddress,officeAddress} from '../lib/school.mjs';
 import {TEAM_ROOT,TEAM_OFFICE,TEAM_ARCHIVE,TEAM_SITE} from '../lib/team-site.mjs';
 import {Studio} from '../lib/studio.mjs';
+import {receiptStill} from '../lib/alpaca.mjs';
 import {Office} from '../lib/office.mjs';
 import {readEnvelope,makeEnvelope,formLink,ticket,parseTicket,cloudReceipt,sent} from '../lib/envelope.mjs';
 
@@ -203,7 +204,8 @@ function tenantMock(t){
         assert.ok(who);fetchFile(u,ref,true);
         const permission=uuid();grants.push({ref,user:who.id,mail:recipient,role,permission});return {user:principal(who).user,mail:recipient,permission};
       },
-      mail:async(to,subject,text,json,pdf)=>messages.push({to,subject,text,json,pdfHeader:pdf?Buffer.from(pdf.subarray(0,5)).toString():''}),
+      mail:async(to,subject,text,json,pdf)=>messages.push({to,subject,text,json,pdfHeader:pdf?Buffer.from(pdf.subarray(0,5)).toString():'',
+        hasCover:!!(pdf&&receiptStill(json)&&Buffer.from(pdf).includes(readFileSync(new URL('../'+receiptStill(json).thumb,import.meta.url))))}),
       call:async(path,{method,body,missing}={})=>{
         const [,drive,id,action]=path.match(/^\/drives\/([^/]+)\/items\/([\w-]+)(.*)$/);
         const ref={drive,id};
@@ -269,7 +271,7 @@ test('private album survives simulated cloud reload, preserves two languages and
   assert.equal(fresh.data.profile.featured,'');
 });
 test('private outboxes, automatic follow-up scan, archive and per-account pause',async t=>{
-  const {o,a,b,office,grants}=await setup(t);
+  const {o,a,b,office,grants,get,messages}=await setup(t);
   assert.equal(office.provision,undefined);assert.equal(a.studio.bind,undefined);
   a.studio.data.box={drive:o.drive,id:'obsolete'};
   const registration=await a.studio.project(details());
@@ -306,6 +308,21 @@ test('private outboxes, automatic follow-up scan, archive and per-account pause'
   await office.pause(a.u.id,false);await office.scan(scan.notify);scan.check();await office.scan();
   assert.equal(office.data.entries.length,2);
   const entry=office.data.entries[0];
+  const key=receipt.illustrations[0].key;
+  assert.equal(receipt.illustrations.length,3);
+  assert.equal(entry.illustration,key);
+  const materialDir={drive:office.archive.drive,id:entry.folderId};
+  const bytes=async name=>Buffer.from(get(pointer(await o.graph.find(materialDir,name))).bytes);
+  const archived=JSON.parse((await bytes('receipt.json')).toString());
+  assert.equal(archived.illustration,key);
+  assert.equal(archived.animation,undefined);
+  assert.equal(archived.illustrations,undefined);
+  assert.ok((await bytes('receipt.pdf')).includes(readFileSync(new URL('../'+receiptStill(receipt).thumb,import.meta.url))));
+  await office.emailReceipt(entry.id);
+  assert.equal(messages.at(-1).json.illustration,key);
+  assert.equal(messages.at(-1).hasCover,true);
+  assert.equal(messages.at(-1).json.animation,undefined);
+  assert.ok(messages.at(-1).text.includes(receiptStill(receipt).title));
   assert.ok(entry.files[0].archiveId);assert.notEqual(entry.files[0].archiveId,file.item);
   assert.notEqual(office.archive.drive,o.drive);
   await assert.rejects(a.graph.get({drive:TEAM_ROOT.drive,id:entry.files[0].archiveId}),{status:403});
