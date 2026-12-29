@@ -114,6 +114,7 @@ test('static, unsigned, external, guest, admin and temporary accounts cannot inv
   for(const [available,user] of [[false,{kind:'school'}],[true,null],[true,{kind:'external'}],[true,{kind:'guest'}],[true,{kind:'admin'}],[true,{kind:'school',mustChange:true}]]){
     Object.assign(state,{available,user});
     assert.equal(canParticipate(),false);
+    await assert.rejects(data.checkIn(),e=>e.status===403);
     assert.doesNotMatch(pages.registration(new URLSearchParams()),forbidden);
     assert.doesNotMatch(pages.stagePage(STAGES[2]),forbidden);
     for(const run of [()=>data.saveProject({}),()=>data.uploadFile(),()=>data.saveStage(),()=>data.pullPriority(),()=>data.removeDraft(),()=>previewImport(),()=>data.auth('code',{}),()=>data.auth('register',{kind:'external'})]){

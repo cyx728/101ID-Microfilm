@@ -8,7 +8,7 @@ import {verifySchool,validSite,OFFICE_ID,OFFICE_DRIVE,isOfficeAddress,officeAddr
 import {TEAM_ROOT,TEAM_OFFICE,TEAM_ARCHIVE,TEAM_SITE} from '../lib/team-site.mjs';
 import {Studio} from '../lib/studio.mjs';
 import {discoverCredits,creditUrl,syncCredits} from '../lib/crew-sharing.mjs';
-import {receiptStill} from '../lib/alpaca.mjs';
+import {receiptStill,findStill,MOTIONS} from '../lib/alpaca.mjs';
 import {Office} from '../lib/office.mjs';
 import {readEnvelope,makeEnvelope,formLink,ticket,parseTicket,cloudReceipt,sent} from '../lib/envelope.mjs';
 
@@ -433,6 +433,88 @@ test('a member file with app-only ID metadata is rechecked by exact path, never 
   assert.equal((await discoverCredits(b.studio)).films[0].role,'导演');
   b.graph.find=async()=>({...original,id:uuid()});
   assert.equal((await discoverCredits(b.studio)).films.length,0);
+});
+test('the cloud clock prefers Microsoft time and has a credential-free site fallback',async t=>{
+  const service=Date.parse('2027-01-01T16:01:00Z'),site=service-300000;
+  let heads=0;
+  t.mock.method(globalThis,'fetch',async(url,init)=>{
+    if(url===PUBLIC_URL+'index.html'){
+      heads++;
+      assert.equal(init.method,'HEAD');assert.equal(init.credentials,'omit');
+      assert.equal(init.headers?.Authorization,undefined);
+      assert.equal(init.cache,'no-store');
+      return new Response(null,{headers:{Date:new Date(site).toUTCString()}});
+    }
+    assert.equal(url,GRAPH+'/me');
+    return new Response('{}',{headers:{Date:new Date(service).toUTCString()}});
+  });
+  const graph=new Graph(async()=>'dummy');
+  await graph.syncClock();
+  assert.ok(Math.abs(graph.clock()-site)<2000);
+  await graph.call('/me');await graph.syncClock();
+  assert.ok(Math.abs(graph.clock()-service)<2000);
+  assert.equal(heads,1);
+});
+test('daily check-in converges across two cloud sessions and never goes to the office',async t=>{
+  const {a,b,grants,messages}=await setup(t);
+  let time=Date.parse('2026-12-31T15:59:59.999Z');
+  a.graph.clock=()=>time;
+  const second=await new Studio(a.graph,a.u).open();
+  const [first,other,retry]=await Promise.all([a.studio.checkIn(),second.checkIn(),a.studio.checkIn()]);
+  assert.deepEqual(other,first);
+  assert.deepEqual(retry,first);
+  assert.equal(first.day,'2026-12-31');
+  assert.ok(findStill(first.key));
+  assert.deepEqual(second.data.checkins,[first]);
+  assert.deepEqual(second.data.projects,[]);
+  assert.equal(grants.length,0);assert.equal(messages.length,0);
+  await assert.rejects(b.studio.feature(first.key),/自己已获得/);
+  await second.feature(first.key);
+  const fresh=await new Studio(a.graph,a.u).open(),tag=fresh.meta.eTag;
+  assert.equal(fresh.data.profile.featured,first.key);
+  assert.deepEqual(await fresh.checkIn(),first);
+  assert.equal(fresh.meta.eTag,tag);
+  time++;
+  const next=await fresh.checkIn();
+  assert.equal(next.day,'2027-01-01');
+  assert.notEqual(next.key,first.key);
+  for(const bad of [[first,first],[{...first,key:MOTIONS[0].key}],[{...first,day:next.day}]]){
+    await assert.rejects(fresh.update(data=>{data.checkins=bad}),/签到记录异常/);
+  }
+  assert.deepEqual(fresh.data.checkins,[next,first]);
+  await fresh.project(details());
+  const [p]=fresh.data.projects;
+  assert.ok(fresh.data.checkins.every(item=>item.key!==p.registrations[0].illustration));
+  assert.doesNotMatch(JSON.stringify(p),/checkins/);
+});
+test('a lost response after a successful check-in is recovered without drawing twice',async t=>{
+  const {a}=await setup(t);
+  const write=a.graph.write;
+  a.graph.write=async(...args)=>{await write(...args);throw ex(503)};
+  await assert.rejects(a.studio.checkIn(),{status:503});
+  assert.equal(a.studio.data.checkins,undefined);
+  a.graph.write=write;
+  const fresh=await new Studio(a.graph,a.u).open();
+  const saved=await a.studio.checkIn();
+  assert.deepEqual(fresh.data.checkins,[saved]);
+  assert.deepEqual(a.studio.data.checkins,[saved]);
+  assert.equal(a.studio.meta.eTag,fresh.meta.eTag);
+});
+test('a failed cloud check-in grants no local card and preserves other portfolio changes',async t=>{
+  const {a}=await setup(t);
+  const write=a.graph.write;
+  a.graph.write=async()=>{throw ex(503)};
+  await assert.rejects(a.studio.checkIn(),{status:503});
+  assert.equal(a.studio.data.checkins,undefined);
+  a.graph.write=write;
+  const second=await new Studio(a.graph,a.u).open();
+  await second.project(details());
+  await assert.rejects(a.studio.checkIn(),{status:412});
+  const fresh=await new Studio(a.graph,a.u).open();
+  assert.equal(fresh.data.projects.length,1);
+  assert.equal(fresh.data.checkins,undefined);
+  await fresh.checkIn();
+  assert.equal(fresh.data.checkins.length,1);
 });
 test('private album survives simulated cloud reload, preserves two languages and excludes unfinished deliveries',async t=>{
   const {a,b}=await setup(t);

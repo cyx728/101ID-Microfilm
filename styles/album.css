@@ -92,6 +92,9 @@ dialog.illustration-modal { width:min(1090px,96vw,max(640px,126svh)); background
 .album-meta > div:first-child { min-width:200px; flex:1; overflow-wrap:anywhere; }
 .album-meta h2 span { color:#f0c98d; font:500 1rem/1.6 var(--sans); margin-left:6px; }
 .album-meta p { font-size:.94rem; color:#ead4b6; margin-top:5px; line-height:1.6; }
+.album-meta .daily-status { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.daily-status :is(svg,strong) { color:#b6eac9; }
+.daily-status span { margin-inline-start:3px; }
 .album-options .btn.primary { color:#321914; background:#f6d395; }
 .album-options .btn.secondary { color:#ffe7c2; border-color:#f1d6aa85; background:transparent; }
 .album-options .text-link { color:#fce3ba; }

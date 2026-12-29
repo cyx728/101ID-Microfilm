@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID as uuid} from 'node:crypto';
-import {ARTWORK,STILLS,MOTIONS,receiptStill,validDraws} from '../lib/alpaca.mjs';
+import {ARTWORK,STILLS,MOTIONS,receiptStill,validDraws,validCheckins} from '../lib/alpaca.mjs';
 import {readFileSync} from 'node:fs';
-import {collectionOf,canFeature,illustrateReceipt,receiptRecord} from '../lib/receipt.mjs';
+import {collectionOf,canFeature,illustrateReceipt,receiptRecord,dailyReward} from '../lib/receipt.mjs';
 import {makeEnvelope,readEnvelope,cleanDetails,cleanStep} from '../lib/envelope.mjs';
 import {validateProject,filmName,formChangeTime,languageFields,projectDetails,sameTitle} from '../lib/rules.mjs';
 import {daylight} from '../lib/window.mjs';
@@ -22,7 +22,52 @@ const base={track:'main',genre:'剧情片',leader:'林同学',purpose:'intent',r
 const work=()=>({id:uuid(),registrations:[],receipts:[]});
 const record=(checked=[],state='mailed')=>({id:uuid(),revision:1,stage:'launch',checked,submittedAt:new Date().toISOString(),
   snapshot:{...base,title:'水面'},answer:'',note:'**镜头**',fileIds:[],delivery:{state}});
-test('only confirmed receipts unlock stickers and retries preserve both pools',()=>{
+test('a Beijing calendar day grants one still, including after the album is complete',()=>{
+  const t=Date.parse('2026-12-31T15:59:59.999Z');
+  const first=dailyReward([],[],t);
+  const checkins=[first];
+  assert.equal(first.day,'2026-12-31');
+  assert.deepEqual(dailyReward([],checkins,t-12000),first);
+  for(let i=0;i<104;i++)checkins.push(dailyReward([],checkins,t+1+i*86400000));
+  assert.equal(checkins[1].day,'2027-01-01');
+  assert.equal(validCheckins(checkins),true);
+  assert.equal(validCheckins([first,first]),false);
+  assert.equal(validCheckins([{...first,day:'2027-01-01'}]),false);
+  assert.equal(validCheckins([{...first,key:MOTIONS[0].key}]),false);
+  assert.equal(validCheckins([{...first,at:'invalid'}]),false);
+  assert.equal(validCheckins([null]),false);
+  assert.equal(new Set(checkins.slice(0,104).map(c=>c.key)).size,104);
+  const cards=collectionOf([],{checkins,recent:true});
+  assert.equal(cards.length,104);
+  assert.ok(cards.every(c=>c.daily&&!c.art.animated&&!c.receipt));
+  assert.equal(cards[0].count,2);
+  assert.equal(cards[0].art.key,checkins.at(-1).key);
+  assert.ok(canFeature([],first.key,checkins));
+  assert.ok(!canFeature([],MOTIONS[0].key,checkins));
+  assert.match(albumDetail(cards,first.key,''),/每日签到/);
+  assert.doesNotMatch(albumDetail(cards,first.key,''),/活动回执|播放贴画/);
+  assert.equal(translate('每日签到'),'Daily check-in');
+  assert.equal(translate('今日已签到'),'Checked in today');
+});
+test('check-ins and receipt draws avoid each other without consuming film budgets',()=>{
+  const p=work(),all=[p];
+  const daily=dailyReward(all,[],Date.now()),checkins=[daily];
+  const queued=illustrateReceipt(all,p.id,record(['rules'],'queued'),{checkins});
+  assert.equal(queued.stickerUnits,14);
+  assert.equal(queued.illustrations.length,14);
+  assert.ok(queued.illustrations.every(c=>c.key!==daily.key));
+  p.receipts.push(queued);
+  const second=dailyReward(all,checkins,Date.now()+86400000);
+  assert.ok(queued.illustrations.every(c=>c.key!==second.key));
+  assert.equal(collectionOf(all,{checkins}).length,1);
+  queued.delivery.state='mailed';
+  assert.equal(collectionOf(all,{checkins}).length,16);
+  const third=dailyReward(all,checkins,Date.now()+2*86400000);
+  assert.ok(queued.illustrations.every(c=>c.key!==third.key));
+  const retry=illustrateReceipt(all,p.id,queued,{beforeDelivery:true,checkins});
+  assert.deepEqual(retry,queued);
+});
+test('only confirmed receipts unlock submission stickers and retries preserve both pools',()=>{
   const a=work(),b=work(),all=[a,b];
   const queued=illustrateReceipt(all,a.id,record(['rules','team','direction'],'queued'));
   assert.ok(validDraws(queued));assert.equal(queued.illustrations.length,14);
