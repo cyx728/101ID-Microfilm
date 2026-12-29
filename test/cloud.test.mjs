@@ -426,6 +426,9 @@ test('cloud rendering exposes only the current user and public form identifiers'
   assert.doesNotMatch(profilePage(),/修改密码|导入迁移包|组委会工作台/);
   assert.doesNotMatch(portal('accounts',path),/ms-create-box|ms-review|ms-scan/);
   const modal=receiptDialog(r.id);
+  assert.match(modal,/意向报名回执[\s\S]*Early registration receipt/);
+  assert.match(modal,/Saved, awaiting delivery/);assert.match(modal,/Main Competition/);
+  assert.match(modal,/收件|回执号/);assert.match(modal,/Receipt ID/);
   assert.match(modal,/下载 PDF 回执/);assert.match(modal,/下载 JSON 回执/);
   assert.match(modal,/已保存，待投递/);assert.match(modal,/前往校内补交/);
   assert.ok(!modal.includes('mailto:')&&!modal.includes(user.schoolEmail));
@@ -773,12 +776,15 @@ test('selected receipts have two outcomes, a shared public comment, private reci
   assert.equal((dialog.match(/type="radio"/g)||[]).length,2);
   assert.match(dialog,/已确定[\s\S]*待修改[\s\S]*data-md="preview"[\s\S]*<textarea\b[^>]*\bname="comment"[^>]*maxlength="1200"/);
   assert.ok(!dialog.includes('内部备注不发出'));
+  assert.match(dialog,/name="commentEn"[^>]*maxlength="1200"/);
+  const commentEn='Add the missing credits, then submit again.';
   const ids=[first.id,second.id,first.id],comment='请补全片尾署名。\n修改后再次提交。';
   await assert.rejects(office.emailReceipts(ids,{review:'new'}));
   await assert.rejects(office.emailReceipts(ids,{review:'revise',comment:'a'.repeat(1201)}));
+  await assert.rejects(office.emailReceipts(ids,{review:'revise',commentEn:'a'.repeat(1201)}));
   assert.equal(messages.length,0);
   const steps=[];
-  const report=await office.emailReceipts(ids,{review:'revise',comment},(msg,value)=>steps.push(value));
+  const report=await office.emailReceipts(ids,{review:'revise',comment,commentEn},(msg,value)=>steps.push(value));
   assert.equal(steps.at(-1),1);assert.deepEqual(steps,[...steps].sort((a,b)=>a-b));
   assert.deepEqual(report,{sent:ids.slice(0,2),issues:[]});
   assert.deepEqual(messages.map(m=>m.to),[a.u.schoolEmail,b.u.schoolEmail]);
@@ -786,10 +792,15 @@ test('selected receipts have two outcomes, a shared public comment, private reci
     assert.equal(m.pdfHeader,'%PDF-');
     assert.equal(m.json.receipt,ids[i]);assert.equal(m.json.status,'待修改');assert.equal(m.json.comment,comment);
     assert.ok(m.text.includes(comment)&&m.text.includes('待修改'));
+    assert.equal(m.json.bilingual.en.status,'Changes requested');assert.equal(m.json.commentEn,commentEn);
+    assert.ok(m.text.includes(commentEn)&&m.text.includes('Changes requested'));
+    assert.match(m.subject,/归档回执 .*Archive receipt/);
     assert.ok(!JSON.stringify(m).includes('内部备注不发出')&&!JSON.stringify(m).includes(messages[1-i].to));
   }
   await office.open();
   assert.ok(office.data.entries.every(e=>e.review==='revise'&&e.ack.comment===comment));
+  assert.ok(office.data.entries.every(e=>e.ack.commentEn===commentEn));
+  assert.ok(receiptForm([office.data.entries[0]]).includes(commentEn));
   assert.match(receiptForm(office.data.entries),/name="resend" required/);
   assert.equal((await office.emailReceipts(ids,{review:'accepted'})).issues.length,2);
   assert.equal(messages.length,2);
@@ -798,6 +809,7 @@ test('selected receipts have two outcomes, a shared public comment, private reci
   const partial=await office.emailReceipts(ids,{review:'accepted',resend:true});
   assert.deepEqual(partial.sent,[second.id]);assert.equal(partial.issues[0].id,first.id);
   assert.equal(messages.at(-1).json.status,'已确定');assert.ok(!messages.at(-1).text.includes(comment));
+  assert.equal(messages.at(-1).json.bilingual.en.status,'Confirmed');assert.ok(!messages.at(-1).text.includes(commentEn));
 });
 
 test('film register groups by owner and project, uses the submitted progress and filters exports',async t=>{

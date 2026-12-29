@@ -28,10 +28,13 @@
 :lang(en) .pin-note { font-size:6.5cqw; }
 :lang(en) .slate-name { font:600 10cqw/1.15 Georgia,serif; padding-inline:4%; }
 :lang(en) .room-photo strong { font:600 clamp(10px,6.4cqw,24px)/1.14 var(--sans); }
-:lang(en) .chalk-title h2 { font:600 min(7cqw,10.5cqh)/1.1 Georgia,serif; }
-:lang(en) .chalk-title > span,:lang(en) .chalk-title button span { font-family:Georgia,serif; }
-:lang(en) .chalk-row { font:500 min(4.03cqw,7.25cqh)/1.1 var(--sans); grid-template-columns:6% 22% 1fr auto; }
-:lang(en) .chalk-row time,:lang(en) .chalk-row em { font-size:min(3.5cqw,6.4cqh); }
+:lang(en) .chalk-title h2 { font:600 var(--topic)/1.12 Georgia,serif; }
+:lang(en) .chalk-schedule a > span,:lang(en) .chalk-prep .chalk-track { font-family:var(--sans); }
+:lang(en) .chalk-schedule a > span { font-size:.88em; }
+:lang(en) .chalk-prep .chalk-track a { font-size:calc(var(--small) * .95); }
+:lang(en) .chalk-name strong { font-family:Georgia,var(--serif); font-weight:500; }
+:lang(en) .camera-plaque { font-family:Georgia,serif; }
+:lang(en) .room-blackboard .chalk-film .chalk-track span { font-size:clamp(.72rem,2.92vw,.94rem); }
 :lang(en) .album-foil strong { font-family:Georgia,serif; font-size:8cqw; letter-spacing:.005em; }
 :lang(en) .album-filters { flex-wrap:wrap; }
 :lang(en) .album-print strong { font-size:.95rem; }

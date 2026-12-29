@@ -5,6 +5,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {Graph} from '../lib/graph.mjs';
 import {receiptPdf} from '../lib/receipt-pdf.mjs';
+import {bilingualReceipt,receiptCopy,receiptEmail,feedbackText,stages} from '../lib/receipt-copy.mjs';
 import {STILLS,receiptStill} from '../lib/alpaca.mjs';
 import {registrationFile} from '../lib/form-pdf.mjs';
 import {materialParts,portion,progressPercent} from '../lib/operation-progress.mjs';
@@ -26,6 +27,7 @@ test('every illustrated receipt has a gallery image and its own small print file
   assert.equal(new Set(STILLS.map(art=>art.key)).size,104);
   const photos=new Set();
   for (const art of STILLS) {
+    assert.ok(art.en&&/[a-z]/i.test(art.en));
     assert.equal(asset(art.src).toString('ascii',8,12),'WEBP');
     const jpg=asset(art.thumb);
     assert.equal(jpg.readUInt16BE(0),0xffd8);
@@ -34,6 +36,38 @@ test('every illustrated receipt has a gallery image and its own small print file
   }
   assert.equal(photos.size,STILLS.length);
   assert.equal(new Set(Array.from({length:256},(_,i)=>receiptStill(String(i)).key)).size,24);
+});
+
+test('bilingual archive receipts preserve the original fields, artwork, notes and time zone',async()=>{
+  const data=bilingualReceipt({...notice,illustration:'instant',trackTitle:'主竞赛单元',review:'revise',
+    title:'风吹过放映室 / A Breeze in the Screening Room',
+    comment:'请补全片尾音乐授权信息，重新导出成片。',commentEn:'Please add music licensing details to the credits and export the film again.'});
+  const {zh,en}=data.bilingual;
+  assert.equal(en.heading,'Committee archive receipt');
+  assert.equal(en.stage,'Regular submission');assert.equal(en.track,'Main Competition');
+  assert.equal(zh.status,data.status);assert.equal(en.status,'Changes requested');
+  assert.deepEqual(en.fileTypes,['Film','Entry form','Film outline']);
+  assert.equal(zh.artwork.slice(0,4),en.artwork.slice(0,4));
+  const email=receiptEmail(data,'https://cyx728.github.io/101ID-Microfilm/#/works');
+  assert.match(email.subject,/归档回执 .*Archive receipt.*待修改.*Changes requested/);
+  assert.match(email.text,/2027-05-14 00:05:26 \(UTC\+8\)/);
+  for(const s of [data.title,data.comment,data.commentEn,zh.stage,en.stage,zh.status,en.status,data.receipt])assert.ok(email.text.includes(s));
+  const pdf=await receiptPdf(data);save('bilingual-receipt',pdf);
+  const doc=await PDFLib.PDFDocument.load(pdf);
+  assert.ok(doc.getTitle().includes(zh.heading+' / '+en.heading));assert.equal(doc.getPageCount(),1);
+  if(process.env.MF_PREVIEW){
+    writeFileSync(join(process.env.MF_PREVIEW,'bilingual-receipt.json'),JSON.stringify(data,null,2)+'\n');
+    writeFileSync(join(process.env.MF_PREVIEW,'bilingual-receipt.txt'),email.subject+'\n\n'+email.text+'\n');
+  }
+  assert.equal(feedbackText({commentEn:'**English only**'}),'English only');
+  assert.equal(feedbackText({comment:'仅中文'}),'仅中文');
+  assert.equal(receiptCopy(notice,{inspection:true}).en.status,'Awaiting archiving');
+  assert.equal(receiptCopy({stage:'awards',answer:'计划出席'}).en.attendance,'Planning to attend');
+  for(const [stageId,stage] of Object.entries(stages)){
+    const legacy=receiptCopy({stage});
+    assert.equal(legacy.en.stage,receiptCopy({stageId}).en.stage);
+    assert.doesNotMatch(legacy.en.stage,/\p{Script=Han}/u);
+  }
 });
 
 test('receipt mail carries the original JSON and a readable PDF, never a partial acknowledgement',async()=>{
