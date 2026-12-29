@@ -23,7 +23,7 @@ const asset=path=>readFileSync(new URL('../'+path,import.meta.url));
 const expectedImage=asset(receiptStill(notice).thumb);
 
 test('every illustrated receipt has a gallery image and its own small print file',()=>{
-  assert.equal(STILLS.length,204);
+  assert.equal(STILLS.length,205);
   assert.equal(new Set(STILLS.map(art=>art.key)).size,STILLS.length);
   const photos=new Set();
   for (const art of STILLS) {

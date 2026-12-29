@@ -106,7 +106,7 @@ const submit=(all,p,stage,fileCount=0,checked=[])=>{
   return r;
 };
 const collected=all=>collectionOf(all).filter(c=>!c.art.animated);
-test('each film earns 52 credits and the fourth fills the 204-still album before conversion',()=>{
+test('each film earns 52 credits and the fourth fills the 205-still album before conversion',()=>{
   for(const intent of [false,true])for(const firstStage of ['launch','prepare'])for(const fileCount of [1,3]){
     const all=[work(),work()];
     for(const [n,p] of all.entries()){
@@ -135,19 +135,20 @@ test('each film earns 52 credits and the fourth fills the 204-still album before
       submit(all,film,'launch');
       submit(all,film,'prepare');
       const final=submit(all,film,round,fileCount);
-      assert.equal(final.illustrations.length,round==='priority'?24:20);
-      assert.equal(final.bonusAnimations.length,round==='priority'?0:2);
+      assert.equal(final.illustrations.length,round==='priority'?24:21);
+      assert.equal(final.bonusAnimations.length,round==='priority'?0:1);
+      assert.equal(final.carry,round==='priority'?0:1);
     }
     assert.deepEqual(collected(all).map(c=>c.art.index),STILLS.map(a=>a.index));
     const indices=collectionOf(all).map(c=>c.art.index);
     assert.deepEqual(indices,[...indices].sort((a,b)=>a-b));
     const extra=work();all.push(extra);
     const reg=submit(all,extra,'registration');
-    assert.deepEqual([reg.stickerUnits,reg.illustrations.length,reg.bonusAnimations.length,reg.carry],[1,0,0,1]);
+    assert.deepEqual([reg.stickerUnits,reg.illustrations.length,reg.bonusAnimations.length,reg.carry],[1,0,1,0]);
     assert.equal(receiptStill(reg).key,reg.animation);
     const first=submit(all,extra,'launch');
-    assert.deepEqual([first.stickerUnits,first.illustrations.length,first.bonusAnimations.length,first.carry],[13,0,7,0]);
-    assert.match(rewardPanel(first),/静态贴画 0 张 \/ 动态贴画 8 张/);
+    assert.deepEqual([first.stickerUnits,first.illustrations.length,first.bonusAnimations.length,first.carry],[13,0,6,1]);
+    assert.match(rewardPanel(first),/静态贴画 0 张 \/ 动态贴画 7 张/);
     const next=submit(all,extra,'prepare',1);
     assert.equal(next.bonusAnimations.length,7);
     const movie=submit(all,extra,'regular',3);
@@ -158,18 +159,21 @@ test('each film earns 52 credits and the fourth fills the 204-still album before
     assert.equal(submit(all,extra,'priority',3).stickerUnits,0);
   }
 });
-test('near completion, one missing still wins first, then bonus motions and an odd credit carry over',()=>{
-  const extra=work(),all=[work(),work(),work(),work(),extra];
-  for(const p of all.slice(0,4))for(const stage of ['launch','prepare','priority'])submit(all,p,stage);
-  const last=all[3].receipts.at(-1);
-  const missing=last.illustrations.pop().key;
-  last.stickerUnits--;
-  const r=submit(all,extra,'prepare',1,['roles']);
-  assert.deepEqual(r.illustrations.map(a=>a.key),[missing]);assert.equal(receiptStill(r).key,missing);
+test('collectors of the previous 204 stills receive #125 before any further exchanges',()=>{
+  const extra=work(),other=work(),all=[extra,other];
+  const checkins=STILLS.filter(a=>a.serial!=='125').map(({key},i)=>{
+    const at=new Date(Date.UTC(2026,0,1+i)).toISOString();
+    return {key,at,day:at.slice(0,10)};
+  });
+  assert.ok(validCheckins(checkins));
+  assert.equal(dailyReward(all,checkins,Date.UTC(2027,0,1)).key,'banting');
+  const r=illustrateReceipt(all,extra.id,{...record(['roles']),stage:'prepare',fileIds:[uuid()]},{checkins});
+  extra.receipts.push(r);
+  assert.ok(validDraws(r));
+  assert.deepEqual(r.illustrations.map(a=>a.key),['banting']);assert.equal(receiptStill(r).serial,'125');
   assert.equal(r.bonusAnimations.length,6);assert.equal(r.carry,1);
-  assert.equal(collected(all).length,STILLS.length);
-  const other=work();all.push(other);
-  const signup=submit(all,other,'registration');
+  assert.equal(collectionOf(all,{checkins}).filter(c=>!c.art.animated).length,STILLS.length);
+  const signup=illustrateReceipt(all,other.id,{...record(),stage:'registration'},{checkins});
   assert.equal(signup.bonusAnimations.length,1);assert.equal(signup.carry,0);
   assert.equal(validDraws({...r,bonusAnimations:['../../unknown']}),false);
   assert.equal(validDraws({...r,illustration:r.animation}),false);
@@ -192,12 +196,12 @@ test('the 20 animated stickers are collected once before repeats, with 18 places
   const p=work();
   for(let i=0;i<21;i++)p.receipts.push(illustrateReceipt([p],p.id,record()));
   const cards=collectionOf([p]),movies=cards.filter(c=>c.art.animated);
-  assert.equal(MOTIONS.length,20);assert.equal(ARTWORK.length,224);
+  assert.equal(MOTIONS.length,20);assert.equal(ARTWORK.length,225);
   assert.equal(movies.length,20);assert.equal(movies.reduce((n,c)=>n+c.count,0),21);
   assert.equal(new Set(ARTWORK.map(a=>a.index)).size,ARTWORK.length);
   assert.equal(new Set(ARTWORK.map(a=>a.key)).size,ARTWORK.length);
   assert.equal(new Set(ARTWORK.map(a=>a.serial)).size,ARTWORK.length);
-  assert.deepEqual(STILLS.map(a=>a.serial),Array.from({length:205},(_,i)=>String(i+1).padStart(3,'0')).filter(id=>id!=='125'));
+  assert.deepEqual(STILLS.map(a=>a.serial),Array.from({length:205},(_,i)=>String(i+1).padStart(3,'0')));
   assert.deepEqual(movies.map(c=>c.art.serial),Array.from({length:20},(_,i)=>'A'+String(i+1).padStart(3,'0')));
   const movie=movies[0];
   assert.match(albumSpread(cards,'',6),/#A001/);
@@ -273,7 +277,7 @@ test('safe Markdown is rendered without HTML injection or remote embeds, text ex
 test('translations cover the public timeline, every collectible, downloads and mixed progress text',()=>{
   const values=STAGES.flatMap(s=>[s.title,s.short,s.intro,s.date,s.action,s.body,...s.tasks.flatMap(t=>[t.title,t.detail])]);
   for(const s of [...values,...ARTWORK.flatMap(s=>[s.title,s.alt]),...RESOURCES.map(r=>r.name),
-     '已集齐 9 / 224 张','已自动保存 – 2027.05.14 11:00','播放背景音乐《光落幕起》','作品已提交 3 次','共 9 项资源']){
+     '已集齐 9 / 225 张','已自动保存 – 2027.05.14 11:00','播放背景音乐《光落幕起》','作品已提交 3 次','共 9 项资源']){
     assert.doesNotMatch(translate(s),/[\p{Script=Han}]/u,s);
   }
   assert.equal(translate('A user title'),'A user title');
