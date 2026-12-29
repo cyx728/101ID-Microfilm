@@ -100,9 +100,15 @@ test('organization recipients and notifications stay constrained',async t=>{
   const box={drive:OFFICE_DRIVE,id:'ITEMID0002'};
   await assert.rejects(graph.invite(box,'other@external.invalid'));
   await assert.rejects(graph.mail('other@external.invalid','[101ID-MF2] test',''));
-  await graph.invite(box,OFFICE_ID);await graph.mail('example@beijing101id.com','[101ID-MF2] test','notice',{test:'测试'});
+  const note='测试 Film <img src=x> & "New"\n'+PUBLIC_URL+'#/works\nhttps://example.invalid/';
+  await graph.invite(box,OFFICE_ID);await graph.mail('example@beijing101id.com','[101ID-MF2] test',note,{test:'测试'});
   assert.deepEqual(received[0],{recipients:[{objectId:OFFICE_ID}],roles:['read'],requireSignIn:true,sendInvitation:false});
   const msg=received[1].message;
+  assert.equal(msg.body.contentType,'HTML');
+  assert.match(msg.body.content,/Noto Sans SC/);
+  assert.match(msg.body.content,/Noto Sans',sans-serif"> Film &lt;img src=x&gt; &amp; &quot;New&quot;/);
+  assert.doesNotMatch(msg.body.content,/<img|\bhref="https:\/\/example\.invalid/);
+  assert.ok(msg.body.content.includes('href="'+PUBLIC_URL+'#/works"'));
   assert.equal(msg.toRecipients.length,1);assert.equal(msg.attachments[0].name,'receipt.json');
   assert.deepEqual(JSON.parse(Buffer.from(msg.attachments[0].contentBytes,'base64').toString()),{test:'测试'});
 });
@@ -376,10 +382,25 @@ test('forged entry, missing permission declaration, extra material and submitter
   assert.throws(()=>readEnvelope({...value,snapshot:{...value.snapshot,title:'x'.repeat(101)}},principal));
 });
 
+const regularOpen=Date.parse('2027-03-30T00:00:00+08:00');
+async function readyForFilm(studio,p){
+  const upload=()=>studio.storeFile(p,'priority','film',new File(['0000ftyp-preview'],'test.mp4'),()=>{});
+  for(const stage of ['prepare','launch']){
+    const values={checked:[],revision:p.revision,note:stage,fileIds:[]};
+    const r=await studio.stage(p.id,stage,values,true);
+    // A queued delivery does not yet constitute a successful submission.
+    await assert.rejects(upload(),/请先提交/);
+    await studio.progress(r.id,{state:'mailed'});
+  }
+  await assert.rejects(studio.stage(p.id,'awards',{checked:['notice'],revision:p.revision,fileIds:[],answer:'计划出席'},true),/暂未开放/);
+}
 test('low quota is checked before copying, and matching versions reuse the original archived item',async t=>{
+  let current=regularOpen-1;
+  t.mock.method(Date,'now',()=>current);
   const {office,a,o}=await setup(t);
   await a.studio.project({...details(),track:'showcase',purpose:'direct',genre:'轻量创作'});
   const project=a.studio.data.projects[0];
+  await readyForFilm(a.studio,project);
   const film=await a.studio.storeFile(project,'priority','film',new File(['0000ftyp-sample-content'],'film.mp4'),()=>{});
   const submit=async stage=>{
     const item=await a.studio.stage(project.id,stage,{checked:[],note:'',revision:1,fileIds:[film.id],confirmed:true},true);
@@ -394,6 +415,8 @@ test('low quota is checked before copying, and matching versions reuse the origi
   remaining=1000;
   const e1=await office.receive(first.delivery.ticket);
   assert.equal(e1.files[0].archiveReceipt,e1.id);
+  await assert.rejects(a.studio.pull(project,first.id,false),/开放/);
+  current=regularOpen;
   await a.studio.pull(project,first.id,false);
   const second=await submit('regular');
   remaining=1;
@@ -442,9 +465,11 @@ test('cloud rendering exposes only the current user and public form identifiers'
 });
 
 test('quota snapshots can lag: verified originals are retained until a confirmed copy succeeds',async t=>{
+  t.mock.method(Date,'now',()=>regularOpen-1);
   const {office,a,o,get}=await setup(t);
   await a.studio.project({...details(),track:'showcase',purpose:'direct',genre:'轻量创作'});
   const p=a.studio.data.projects[0];
+  await readyForFilm(a.studio,p);
   const mockQuota=(graph,id)=>{
     const delegate=graph.call;
     graph.call=(path,opts)=>path.startsWith(id===TEAM_ROOT.drive?'/drives/'+id+'?':'/me/drive?')?
@@ -589,12 +614,13 @@ test('identity-only login allows a web PDF and the school form without cloud wri
   assert.doesNotMatch(registration(path),/<form|registration-pdf/);
   state.paper=school(OFFICE_ID,'example@beijing101id.com');
   assert.equal(paperMode(),true);assert.equal(canParticipate(),false);
-  const page=registration(path),offer=paperNext('regular',id);
+  const page=registration(path),offer=paperNext('prepare',id);
   assert.match(page,/下载报名表 PDF 并查看补交入口/);
   assert.doesNotMatch(page,/id="register-submit"|type="file"|提交意向报名/);
   assert.doesNotMatch(stagePage(stageById('regular'))+portal('accounts',path),/ms-create-box|type="file"|stage-form|ms-review/);
   await assert.rejects(saveProject(details()));
-  assert.ok(offer.includes('forms.cloud.microsoft')&&offer.includes('MF2-regular-'+id));
+  assert.ok(offer.includes('forms.cloud.microsoft')&&offer.includes('MF2-prepare-'+id));
+  for(const stage of ['regular','priority','awards'])assert.doesNotMatch(paperNext(stage,id),/forms\.cloud\.microsoft/);
   assert.ok(!offer.includes(state.paper.schoolEmail)&&!offer.includes(state.paper.id));
   state.paper=null;
 });

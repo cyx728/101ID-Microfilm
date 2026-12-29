@@ -5,6 +5,8 @@
 *.mp3 binary
 *.mp4 binary
 *.woff binary
+*.woff2 binary
+styles/fonts.css linguist-generated=true
 *.docx binary
 *.jpg binary
 *.png binary

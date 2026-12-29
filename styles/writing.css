@@ -12,7 +12,7 @@
 .md-tools,.md-foot { display:flex; align-items:center; flex-wrap:wrap; color:var(--muted); font-weight:400; }
 .md-tools { padding:5px 8px; gap:3px; border-bottom:1px solid var(--border); }
 .md-tools button { min-width:33px; height:33px; display:inline-flex; align-items:center; justify-content:center; border:1px solid transparent; border-radius:7px; color:var(--ink); gap:5px; font:600 1rem var(--sans); }
-.md-tools button i { font:italic bold 1.16rem Georgia,serif; }
+.md-tools button i { font:italic bold 1.16rem var(--serif); }
 .md-tools button > span:only-child { font-size:1.35rem; }
 .md-tools button > svg:not(.icon) { width:17px; height:17px; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; fill:none; }
 .md-tools button:last-child { margin-left:auto; padding:0 9px; font-size:.89rem; font-weight:500; }
@@ -27,11 +27,13 @@
 .rich-text h4 { font-size:1.13em; }
 .rich-text :is(ul,ol) { padding:0 0 0 1.6em; margin:.35em 0; display:block; }
 .rich-text ul { list-style:disc; }
+.md-check { display:inline-block; width:.95em; height:.95em; vertical-align:-.08em; border:1px solid currentColor; border-radius:.18em; }
+.md-check[aria-checked=true]::after { content:""; display:block; width:.22em; height:.48em; margin:.03em auto; border:solid currentColor; border-width:0 .12em .12em 0; transform:rotate(45deg); }
 .rich-text ol { list-style:decimal; }
 .rich-text li { display:list-item; padding:0; border:none; }
 .rich-text a { color:var(--red); text-decoration:underline; text-underline-offset:3px; }
 .rich-text blockquote { padding:.2em 0 .2em 1em; border-inline-start:3px solid var(--red); color:var(--muted); }
-.rich-text pre,.rich-text code { font:400 .92em/1.6 ui-monospace,Consolas,monospace; white-space:pre-wrap; background:#8d786620; border-radius:5px; padding:.12em .32em; }
+.rich-text pre,.rich-text code { font:400 .92em/1.6 var(--sans); font-variant-numeric:tabular-nums; white-space:pre-wrap; background:#8d786620; border-radius:5px; padding:.12em .32em; }
 .rich-text pre { padding:.75em; }
 .rich-text pre code { background:none; padding:0; }
 .rich-text hr { border:0; border-top:1px solid var(--border); margin:12px 0; }

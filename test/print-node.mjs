@@ -5,5 +5,5 @@ import { setLocalPrintAssets } from '../lib/print.mjs';
 
 const asset = name => readFileSync(new URL('../assets/'+name,import.meta.url));
 runInThisContext(asset('pdf/engine.js').toString(),{filename:'pdf/engine.js'});
-setLocalPrintAssets('data:font/woff;base64,'+asset('pdf/registration.woff').toString('base64'),
+setLocalPrintAssets({zh:asset('pdf/zh-sans-regular.woff'),en:asset('pdf/en-sans-regular.woff'),bold:asset('pdf/en-sans-bold.woff')},
   asset('resources/school-dark.png'),asset);

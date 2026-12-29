@@ -13,7 +13,7 @@ const backend=Number(process.env.FESTIVAL_PORT||3027);
 if (![port,backend].every(n=>Number.isInteger(n)&&n>0&&n<65536)||port===backend) throw new Error('请选择两个不同的有效端口。');
 const origin='http://'+host+':'+port;
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript',
-  '.jpg':'image/jpeg','.webp':'image/webp','.png':'image/png','.woff':'font/woff','.svg':'image/svg+xml',
+  '.jpg':'image/jpeg','.webp':'image/webp','.png':'image/png','.woff':'font/woff','.woff2':'font/woff2','.svg':'image/svg+xml',
   '.mp3':'audio/mpeg','.mp4':'video/mp4','.vtt':'text/vtt','.ics':'text/calendar; charset=utf-8','.txt':'text/plain',
   '.docx':'application/vnd.openxmlformats-officedocument.wordprocessingml.document'};
 function error(res,status,message) {
@@ -81,7 +81,7 @@ async function serve(req,res) {
 const server=http.createServer({requestTimeout:2*3600000},(req,res)=>serve(req,res).catch(()=>error(res,404,'未找到资源。')));
 server.on('error',e=>{console.error(e.code==='EADDRINUSE'?'端口已占用，请查看已打开的前端窗口。':'前端启动失败。');process.exitCode=1;});
 server.listen(port,host,()=>{
-  console.log('\n  下一帧 · 网站前端   '+origin+'/');
+  console.log('\n  下一帧 – 网站前端   '+origin+'/');
   console.log('  后端未启动时仅可浏览公开内容。启动后端后，刷新本页即可连接。');
   console.log('  请保留此窗口，按 Ctrl+C 停止前端。\n');
   if(process.platform==='win32' && process.argv.includes('--open') && process.env.FESTIVAL_NO_OPEN!=='1'){

@@ -1,5 +1,10 @@
+Noto Sans and Noto Serif (Latin) for website, PDF and document templates
+Copyright 2015 Google LLC. All Rights Reserved.
+Copyright 2018 The Noto Project Authors (github.com/googlei18n/noto-fonts)
+
+Noto Sans SC and Noto Serif SC, including local subsets and static instances
+© 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
 © 2017-2023 Adobe (http://www.adobe.com/).
-Noto Serif SC, web subset for The Next Frame.
 
 Copyright 2012 Google Inc. All Rights Reserved.
 

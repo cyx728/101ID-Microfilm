@@ -11,7 +11,7 @@ import {registrationFile} from '../lib/form-pdf.mjs';
 import {materialParts,portion,progressPercent} from '../lib/operation-progress.mjs';
 
 const receipt='00000000-0000-4000-8000-000000000001';
-const notice={schema:'101id-microfilm/ack/v1',receipt,stage:'regular',title:'虚构样例 · 风吹过放映室',
+const notice={schema:'101id-microfilm/ack/v1',receipt,stage:'regular',title:'虚构样例 – 风吹过放映室',
   submittedAt:'2027-05-13T15:48:12.000Z',receivedAt:'2027-05-13T16:05:26.000Z',verifiedAt:'2027-05-14T01:05:31.000Z',
   status:'待修改',comment:'请补全片尾的音乐授权信息，并重新导出成片。\n保留原片名，在第二轮常规投稿页提交新版本即可。',
   fingerprint:'0123456789abcdef'.repeat(4),files:[

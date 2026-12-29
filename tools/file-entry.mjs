@@ -1,7 +1,11 @@
 /*! Generated preview for file URLs. See README.md to refresh after editing lib/. */
-import face from '../assets/title.woff';
+import fontRules from '../styles/fonts.css';
+import sansUI from '../assets/fonts/zh-sans-ui.woff2';
+import serifUI from '../assets/fonts/zh-serif-ui.woff2';
 import captions from '../assets/trailer.vtt';
-import printFace from '../assets/pdf/registration.woff';
+import zh from '../assets/pdf/zh-sans-regular.woff';
+import en from '../assets/pdf/en-sans-regular.woff';
+import bold from '../assets/pdf/en-sans-bold.woff';
 import { setLocalPrintAssets } from '../lib/form-pdf.mjs';
 import outline from '../assets/resources/outline-guide.docx';
 import ai from '../assets/resources/ai-guide.docx';
@@ -34,13 +38,18 @@ document.addEventListener('click', event => {
   setTimeout(() => URL.revokeObjectURL(copy.href), 60000);
 });
 
-const root = document.documentElement;
-setLocalPrintAssets(printFace,schoolDark);
-const font = new FontFace('Frame File', `url(${face})`, { weight:'200 900', display:'swap' });
-document.fonts.add(font);
-for (const key of ['--serif','--latin']) {
-  root.style.setProperty(key, getComputedStyle(root).getPropertyValue(key).replace('Frame Serif','Frame File'));
-}
+setLocalPrintAssets({zh,en,bold},schoolDark);
+// file: has an opaque origin. Bundle exactly the same rules and slices as HTTP.
+const fonts=document.createElement('style');
+// The static preview cannot open a personal portfolio. Only embed the
+// characters needed for the public pages, plus the full English styles.
+const zhUI={'zh-sans-ui':sansUI,'zh-serif-ui':serifUI};
+fonts.textContent=fontRules.replace(/@font-face\s*\{[^{}]*\}/g,rule=>{
+  const [url,name]=rule.match(/\.\.\/assets\/fonts\/([\w-]+)\.woff2/);
+  const source=name.startsWith('en-')?require('../assets/fonts/en-'+name.slice(3)+'.woff2'):zhUI[name];
+  return source?rule.replace(url,source):'';
+});
+document.head.append(fonts);
 const marker = document.querySelector('meta[name="festival-service"]');
 marker.content = 'static';
 marker.dataset.captions = URL.createObjectURL(new Blob([captions], { type:'text/vtt' }));

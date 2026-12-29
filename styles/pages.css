@@ -223,7 +223,11 @@ input:disabled,textarea:disabled,select:disabled { opacity:.65; background-color
 .drop-zone:not(.locked):is(:hover,:focus-within,.drag-over) { border-color:var(--wine); background:#f9ece6; }
 .drop-zone:focus-within { outline:2px solid #468edb; outline-offset:2px; }
 .drop-zone small { font-size:.86rem; color:var(--muted); }
-.drop-zone.locked { cursor:default; color:var(--muted); }
+.drop-zone.locked { cursor:not-allowed; color:var(--muted); opacity:.63; }
+.submission-notice { padding:16px 20px; margin:0 0 20px; border-radius:16px; border:1px solid var(--border); background:color-mix(in srgb,var(--wine) 5%,var(--paper)); }
+.submission-notice strong { font-size:1rem; }
+.submission-notice p { font-size:.92rem; color:var(--muted); margin-top:3px; }
+.submission-notice .actions { gap:8px 22px; margin-top:10px; }
 .drop-zone.replace { min-height:34px; border:0; padding:5px 0; width:max-content; font-size:.84rem; gap:6px; background:transparent; }
 .file-ready { border-radius:12px; padding:12px 15px; background:#f0f6ef; color:#285737; }
 .file-line { display:flex; gap:9px; align-items:center; font-size:.88rem; overflow-wrap:anywhere; min-width:0; }

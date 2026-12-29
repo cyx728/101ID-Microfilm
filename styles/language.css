@@ -7,7 +7,7 @@
 .language-switch:hover { background:#fff1dc21; }
 .language-switch:focus-visible { outline:2px solid #fff6e9; outline-offset:2px; }
 .music-choice { margin:20px 0 4px; }
-:lang(en) .hero h1 { max-width:4.55em; font:500 clamp(66px,min(9vw,15.2svh),156px)/.94 Georgia,"Times New Roman",serif; letter-spacing:-.045em; white-space:normal; text-wrap:balance; }
+:lang(en) .hero h1 { max-width:4.55em; font:500 clamp(66px,min(9vw,15.2svh),156px)/.94 var(--serif); letter-spacing:-.045em; white-space:normal; text-wrap:balance; }
 :lang(en) .festival-label { max-width:min(45vw,560px); font-size:clamp(1rem,1.4vw,1.34rem); line-height:1.4; letter-spacing:.01em; }
 :lang(en) .tagline { letter-spacing:.01em; }
 :lang(en) .hero-number { display:inline-block; margin-inline:.33em; }
@@ -24,18 +24,18 @@
 :lang(en) .program-list h3 { line-height:1.2; }
 :lang(en) .step-name,:lang(en) .film-steps a,:lang(en) .time-item,:lang(en) .profile-card,:lang(en) .track-choice { overflow-wrap:anywhere; }
 :lang(en) .stage-toggle,:lang(en) #nav > a { font-size:.9rem; }
-:lang(en) .folder-tab,:lang(en) .pin-note { font-family:Georgia,serif; font-size:7.4cqw; }
+:lang(en) .folder-tab,:lang(en) .pin-note { font-family:var(--serif); font-size:7.4cqw; }
 :lang(en) .pin-note { font-size:6.5cqw; }
-:lang(en) .slate-name { font:600 10cqw/1.15 Georgia,serif; padding-inline:4%; }
+:lang(en) .slate-name { font:600 10cqw/1.15 var(--serif); padding-inline:4%; }
 :lang(en) .room-photo strong { font:600 clamp(10px,6.4cqw,24px)/1.14 var(--sans); }
-:lang(en) .chalk-title h2 { font:600 var(--topic)/1.12 Georgia,serif; }
+:lang(en) .chalk-title h2 { font:600 var(--topic)/1.12 var(--serif); }
 :lang(en) .chalk-schedule a > span,:lang(en) .chalk-prep .chalk-track { font-family:var(--sans); }
 :lang(en) .chalk-schedule a > span { font-size:.88em; }
 :lang(en) .chalk-prep .chalk-track a { font-size:calc(var(--small) * .95); }
-:lang(en) .chalk-name strong { font-family:Georgia,var(--serif); font-weight:500; }
-:lang(en) .camera-plaque { font-family:Georgia,serif; }
+:lang(en) .chalk-name strong { font-family:var(--serif); font-weight:500; }
+:lang(en) .camera-plaque { font-family:var(--serif); }
 :lang(en) .room-blackboard .chalk-film .chalk-track span { font-size:clamp(.72rem,2.92vw,.94rem); }
-:lang(en) .album-foil strong { font-family:Georgia,serif; font-size:8cqw; letter-spacing:.005em; }
+:lang(en) .album-foil strong { font-family:var(--serif); font-size:8cqw; letter-spacing:.005em; }
 :lang(en) .album-filters { flex-wrap:wrap; }
 :lang(en) .album-print strong { font-size:.95rem; }
 :lang(en) .room-panel .person-info div { gap:10px; }

@@ -50,4 +50,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-Next Frame Sans Regular is a static subset of Noto Sans SC. Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. Licensed under the SIL Open Font License 1.1, supplied in ../OFL.txt.
+Noto Sans SC Regular, copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+Noto Sans Regular and Bold, copyright 2015 Google LLC and 2018 The Noto Project Authors.
+These static font subsets are licensed under the SIL Open Font License 1.1, supplied in ../OFL.txt.
+The legacy registration.woff (Next Frame Sans Regular, a Noto Sans SC static subset) is retained for cached clients under the same license.

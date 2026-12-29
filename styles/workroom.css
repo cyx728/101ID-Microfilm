@@ -47,7 +47,7 @@
 .room-chalk,.room-blackboard {
   --chalk:#fff5de; --chalk-muted:#dddccd; --honey:#ffda8d; --mint:#a3ebd1; --peach:#ffb68a;
   --rule:#f8efd440; --stroke:clamp(1px,.36cqw,2px);
-  color:var(--chalk); font-family:"KaiTi","STKaiti",var(--serif); text-shadow:0 1px 2px #081910a6;
+  color:var(--chalk); font-family:var(--serif); text-shadow:0 1px 2px #081910a6;
 }
 .room-chalk {
   --topic:min(6.45cqw,10.9cqh); --title:min(4.64cqw,8.8cqh);

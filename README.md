@@ -1,8 +1,8 @@
-# 下一帧 · THE NEXT FRAME
+# 下一帧 – THE NEXT FRAME
 
 北京一零一中国际部第二届微电影节，2026 — 2027。
 
-[进入电影节](https://cyx728.github.io/101ID-Microfilm/)　·　[报名须知](https://cyx728.github.io/101ID-Microfilm/#/register)　·　[电影节进程](https://cyx728.github.io/101ID-Microfilm/#/stage)　·　[下载中心](https://cyx728.github.io/101ID-Microfilm/#/downloads)
+[进入电影节](https://cyx728.github.io/101ID-Microfilm/)　–　[报名须知](https://cyx728.github.io/101ID-Microfilm/#/register)　–　[电影节进程](https://cyx728.github.io/101ID-Microfilm/#/stage)　–　[下载中心](https://cyx728.github.io/101ID-Microfilm/#/downloads)
 
 ## 浏览与配乐
 
@@ -30,13 +30,13 @@
 
 **校外仅浏览，校内可报名。** 访客无需账号即可查看参赛单元、两轮赛程、任务清单和公开素材。学校成员在官网登录后可以保存资料、上传文件与投递。磁盘离线包只供浏览。
 
-[在线报名](https://cyx728.github.io/101ID-Microfilm/#/register)　·　[我的作品](https://cyx728.github.io/101ID-Microfilm/#/works)　·　[个人主页](https://cyx728.github.io/101ID-Microfilm/#/profile)
+[在线报名](https://cyx728.github.io/101ID-Microfilm/#/register)　–　[我的作品](https://cyx728.github.io/101ID-Microfilm/#/works)　–　[个人主页](https://cyx728.github.io/101ID-Microfilm/#/profile)
 
 1. 选择学校的工作或学校账号。网站向 Microsoft 核验租户、成员类型和本人账号。云端登录不会向本站收集学校密码。学校 OneDrive 的应用文件夹保存个人作品、进度与素材。
 2. 在「参赛报名」中填写作品、主创、成片和授权信息。草稿自动保存在当前标签页。点击「下载报名表 PDF」可保存当前填写内容。下载不会提交报名，取消勾选意向报名可直接创建作品。
-3. 在「电影节进程」选择作品与阶段。任务勾选、补充说明和出席意向自动保存，也可点击「保存进度」。主竞赛在准备阶段上传的大纲可沿用到投稿阶段。
+3. 每部作品先提交任务 1「创作计划」和任务 2「创作进度」，顺序不限。两份成功回执均须属于本片。意向报名、只勾选清单、上传草稿和未完成投递的记录都不计入。主竞赛在准备阶段上传的大纲可沿用到投稿阶段。
 4. 选择影片与附件。竞赛作品请点「生成并添加 PDF」，将已保存的报名资料加入本轮。资料有变化时，先在网页修改并保存，再重新生成。核对授权后提交。在「我的作品」检查文件，点击回执即可下载 PDF 和 JSON。尚未提交的草稿可撤下，已提交版本会随回执保留。
-5. 「第二轮常规提交」可直接投稿，也可点击「从首轮拉取」并选择一份首轮回执。默认保留第二轮已有上传与说明，可勾选切换版本。拉取后仍需核对、勾选授权并提交。
+5. 优先轮从两项任务提交后开放至北京时间 2027 年 3 月 29 日结束。标准轮从北京时间 3 月 30 日 00:00 开放至 5 月 14 日结束。标准轮无需参加优先轮，也可从首轮回执拉取材料，重新核对、确认授权并提交。线下参加表单暂不收件。各阶段始终可以查看表单、保存草稿和下载已有回执。
 
 ## 提交后如何核对
 
@@ -67,7 +67,7 @@
 
 ## 云盘受限或多个标签页同时编辑
 
-- 无法连接学校 OneDrive 时，展开校内登录窗口的「无法使用学校 OneDrive？」，点「仅验证身份并填表」。完成同一学校的身份验证后，选择补交进程，下载报名表 PDF，再将这份 PDF 和所需材料交至学校 Microsoft Forms。答复在微软表单单独保存。仅下载 PDF 不算提交。可随时选择「连接 OneDrive 完整参赛」返回常规流程。
+- 无法连接学校 OneDrive 时，可在校内登录窗口选择「仅验证身份并填表」，下载报名表 PDF。此模式下的校内表单只提供意向报名、任务 1 和任务 2 的补交入口。独立的 Microsoft Forms 回答不会自动生成任务回执。影片投稿需要连接学校 OneDrive 并核实本片的两份任务回执。
 - 如果同一作品的进度已在另一个标签页更新，刷新后网站会保留本页未同步的任务清单与说明。核对两个版本后选择保留当前进度，或恢复并保存草稿。恢复不会自动投稿或勾选授权。
 - 投稿目录仅供组委会只读。若已有其他人或全校的共享权限，请在学校 OneDrive 核对「管理访问权限」，取消额外共享后重试。
 
@@ -111,7 +111,8 @@ python -m http.server 4317 --bind 127.0.0.1
 
 - `lib/content.mjs` 管理活动文案、时间和下载卡片。更改日期时同步更新 `lib/pages.mjs` 的移动时间线和 `assets/resources/festival.ics`。
 - `lib/appearance.js` 在绘制前应用外观设置，`styles/appearance.css` 管理主题与导航控件。`lib/music.mjs` 负责配乐、跨标签页控制、系统媒体控件及宣传片联动。音乐文件保留在 `assets/curtain-light.mp3`。
-- `lib/form-pdf.mjs` 在浏览器排版 A4 报名表。HTTP 页面首次生成时才加载本站 `assets/pdf/` 的 pdf-lib、fontkit 与中文字体，无需外部转换服务。字体为 Noto Sans SC 的静态版本。字形按 4 字节对齐，共用轮廓的字符也有独立编号，以保留 PDF 复制和搜索时的原字。详见 [依赖与字体许可](assets/pdf/LICENSES.txt)。
+- 网页英文使用 Noto Sans / Noto Serif，中文使用 Noto Sans SC / Noto Serif SC。`styles/fonts.css` 只加载本网站的 WOFF2。中文按页面常用字与其余字符分包，移除与英文字体重叠的拉丁字形。文件预览只嵌入公开页面所需字形。
+- 报名表、个人及组委会 PDF 回执共用 `lib/print.mjs`。按字形选择 Noto Sans 或 Noto Sans SC，再使用同一字体计算宽度、折行与绘制。PDF 嵌入所用字形，英文字体优先，数字和英文文件名沿用英文样式。两份 Word 参考稿分别设置并嵌入西文和东亚字体。详见 [依赖与字体许可](assets/pdf/LICENSES.txt)。
 - 「我的作品」中的每份意向报名和阶段回执均可下载 PDF 或 JSON，历史记录按原提交快照生成。新归档目录保留 `receipt.json` 并尝试一并保存 `receipt.pdf`。组委会在详情页可随时下载 PDF，无需重发邮件。
 - 投递、归档、目录同步和批量操作在弹窗中显示百分比。文件传输按大小加权，等待 Microsoft 确认时保持当前进度，写入完成后再显示 100%。
 - `lib/receipt.mjs` 使用提交时保存的资料生成 UTF-8 JSON 回执，格式为 `101id-microfilm/receipt/v1`。包含作品快照、阶段、时间、勾选项目、说明与文件版本。请妥善保管包含联系方式的 PDF 和回执。
@@ -120,7 +121,7 @@ python -m http.server 4317 --bind 127.0.0.1
 - `lib/progress.mjs` 负责草稿和任务自动保存，`lib/browser.mjs` 和 `lib/transfer.mjs` 负责浏览器存储及迁移。`lib/profile.mjs` 和 `lib/admin.mjs` 分别渲染个人与组委会页面。本地管理操作由本机服务验证身份。
 - `lib/school.mjs` 使用单租户授权码流程与会话级缓存。本站托管 [MSAL Browser 4.30.0](assets/msal/LICENSE.txt)，升级时需同步更新脚本完整性校验。
 - `lib/graph.mjs` 处理有版本检查的 JSON 写入、分片上传与复制。`lib/studio.mjs` 管理个人作品，`lib/envelope.mjs` 校验投递快照，`lib/office.mjs` 与 `lib/cloud-ui.mjs` 实现组委会工作台。权限由学校 Microsoft 365 执行。请勿给活动根目录或总表创建组织编辑链接。
-- `assets/` 中的图像、标志、影片和文档供本次电影节使用。标题字体由 Noto Serif SC 子集提供，见 [字体许可](assets/OFL.txt)。
+- `assets/` 中的图像、标志、影片和文档供本次电影节使用。字体许可见 [OFL 1.1](assets/OFL.txt)。
 
 本地 HTTP 预览使用 lib 源文件。GitHub Pages 使用带版本号的 `assets/web.mjs`，磁盘预览使用 `assets/offline.js`。修改脚本、字体、字幕或下载素材后，用 esbuild 0.28.1 运行 `node tools/build-site.mjs` 并一并提交两个构建产物和 `index.html`。可用环境变量 `ESBUILD_BINARY_PATH` 指定 esbuild 可执行文件。增删下载项时同步更新 `tools/file-entry.mjs` 中的资源列表。
 

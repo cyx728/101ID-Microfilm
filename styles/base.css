@@ -1,10 +1,3 @@
-@font-face {
-  font-family: Frame Serif;
-  src: url(../assets/title.woff) format('woff');
-  font-display: swap;
-  font-weight: 200 900;
-}
-
 :root {
   --paper: #f7f6f3;
   --ink: #241f1e;
@@ -14,9 +7,10 @@
   --wine: #731619;
   --warm: #f4dfb4;
   --dark: #1c0e0c;
-  --serif: "Frame Serif","Songti SC","Noto Serif SC","STSong","SimSun",Georgia,serif;
-  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
-  --latin: "Times New Roman",Georgia,"Frame Serif",serif;
+  /* Keep Latin first even on Chinese pages and in bilingual free text. */
+  --serif: "Noto Serif","Noto Serif SC",serif;
+  --sans: "Noto Sans","Noto Sans SC",sans-serif;
+  --latin: var(--serif);
   --ease: cubic-bezier(.2,.7,.3,1);
   --gutter: clamp(24px, 7.8vw, 154px);
   --max: 1312px;
@@ -35,7 +29,11 @@ body { min-width: 300px; }
 body:has(dialog[open]) { overflow: hidden; }
 #main { min-height: calc(100svh - 138px); outline:none; }
 a { color:inherit; text-decoration:none; }
-button,input,textarea,select { font:inherit; color:inherit; }
+button,input,textarea,select,optgroup,option,output { font:inherit; color:inherit; }
+pre,code,kbd,samp,tt,var { font-family:var(--sans); font-variant-numeric:tabular-nums; }
+input::file-selector-button { font:inherit; }
+input::placeholder,textarea::placeholder { font-family:inherit; }
+video::cue { font-family:var(--sans); }
 button { background:none; border:none; cursor:pointer; }
 button,a,label,select { -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
 button:disabled { cursor:default; opacity:.52; }

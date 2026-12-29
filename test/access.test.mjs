@@ -106,13 +106,14 @@ test('all works stack in one list with independent progress, stage links, files 
     assert.ok(card.includes('#/register?edit='+id+'"')&&card.includes('data-action="registration-pdf"'));
     assert.ok(card.includes('data-id="receipt-'+id+'"')&&card.includes('data-id="file-'+id+'"'));
     assert.ok(!card.includes('receipt-'+(i?'A':'B')));
-    assert.match(card,/<\/section>\s*<div class="film-progress">[\s\S]+?<div class="work-records">[\s\S]+?<footer class="next-step">[\s\S]+?提交素材<\/a>\s*<\/div><\/footer>\s*<\/article>/);
+    assert.match(card,/<\/section>\s*<div class="film-progress">[\s\S]+?<div class="work-records">[\s\S]+?<footer class="next-step">[\s\S]+?查看表单<\/a>\s*<\/div><\/footer>\s*<\/article>/);
     assert.match(card.match(/<footer[\s\S]*?<\/footer>/)[0],new RegExp('href="#/stage/(?:priority|regular)\\?project='+id+'"'));
   }
   assert.equal(state.selected,'B');
 });
 
-test('each film keeps its upload link below the history and carries the correct film and round',()=>{
+test('each film keeps its upload link below the history and carries the correct film and round',t=>{
+  t.mock.method(Date,'now',()=>Date.parse('2027-03-28T12:00:00+08:00'));
   const p={id:'A',title:'第一部作品',leader:'测试',genre:'剧情片',purpose:'direct',revision:1,track:'main',
     files:[{id:'outline',name:'大纲.txt',stage:'prepare',kind:'outline',size:50,createdAt:'2026-12-28T02:20:00Z'}],
     receipts:[{id:'first',stage:'prepare',submittedAt:'2026-12-28T02:20:00Z',fileIds:[]}],registrations:[],steps:{}};
@@ -129,6 +130,39 @@ test('each film keeps its upload link below the history and carries the correct 
   assert.ok(footer().includes('#/stage/priority?project=A'));
   assert.ok(page().includes('更多文件'));
   assert.equal(state.selected,selected);
+});
+
+test('submission controls stay visible and follow per-film delivered receipts and Beijing time',t=>{
+  const at=iso=>Date.parse(iso+'+08:00');
+  let time=at('2026-12-29T00:00:00');
+  t.mock.method(Date,'now',()=>time);
+  const film=id=>({id,title:'片子 '+id,track:'main',genre:'剧情片',steps:{launch:{checked:['rules'],updatedAt:'2026-12-28T01:00:00Z'}},
+    files:[],registrations:[],receipts:[],purpose:'direct',round:'priority'});
+  const a=film('A'),b=film('B');
+  Object.assign(state,{cloud:false,available:true,user:{kind:'school',id:'s'},selected:'A',projects:[a,b]});
+  const check=(index,locked)=>{
+    const html=pages.stagePage(STAGES[index]);
+    assert.match(html,/id="stage-form"/);
+    const matches=html.match(/<input type="file"[^>]*>|<button[^>]*(?:type="submit"|data-action="attach-registration")[^>]*>/g);
+    assert.ok(matches?.length);
+    for(const tag of matches)assert.equal(/\bdisabled\b/.test(tag),locked,tag);
+    assert.doesNotMatch(html,/data-action="save-progress"[^>]*disabled/);
+    if(index===4)assert.match(html,/<select name="answer"/);
+    if(index===2||index===3)assert.match(html,/data-action="attach-registration"/);
+    return html;
+  };
+  check(0,false);check(1,false);check(2,true);check(3,true);check(4,true);
+  a.receipts.push({stage:'prepare',delivery:{state:'mailed'}},{stage:'launch',delivery:{state:'queued'}});
+  assert.match(check(2,true),/请先提交本片的任务 1（创作计划）/);
+  a.receipts[1].delivery.state='deposited';
+  check(2,false);check(3,true);
+  state.selected='B';check(2,true);check(3,true);
+  state.selected='A';
+  time=at('2027-03-29T23:59:59.999');check(2,false);check(3,true);
+  time++;check(2,true);check(3,false);check(4,true);
+  time=at('2027-05-14T23:59:59.999');check(3,false);
+  time++;check(2,true);check(3,true);check(4,true);
+  check(0,false);check(1,false);
 });
 
 test('profile lists every film with its own progress, detail link and most recent stage',()=>{

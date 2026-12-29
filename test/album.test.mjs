@@ -96,7 +96,7 @@ test('safe Markdown is rendered without HTML injection or remote embeds, text ex
 test('translations cover the public timeline, every collectible, downloads and mixed progress text',()=>{
   const values=STAGES.flatMap(s=>[s.title,s.short,s.intro,s.date,s.action,s.body,...s.tasks.flatMap(t=>[t.title,t.detail])]);
   for(const s of [...values,...STILLS.flatMap(s=>[s.title,s.alt]),...RESOURCES.map(r=>r.name),
-     '已集齐 9 / 104 张','已自动保存 · 2027.05.14 11:00','播放背景音乐《光落幕起》','作品已提交 3 次','共 9 项资源']){
+     '已集齐 9 / 104 张','已自动保存 – 2027.05.14 11:00','播放背景音乐《光落幕起》','作品已提交 3 次','共 9 项资源']){
     assert.doesNotMatch(translate(s),/[\p{Script=Han}]/u,s);
   }
   assert.equal(translate('A user title'),'A user title');
