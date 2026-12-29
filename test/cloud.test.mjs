@@ -7,6 +7,7 @@ import {Graph,GraphError,CLIENT,TENANT,SITE,SCOPE,PUBLIC_URL,GRAPH,uuid,now,poin
 import {verifySchool,validSite,OFFICE_ID,OFFICE_DRIVE,isOfficeAddress,officeAddress,committeeContacts,activeEmails,directoryRows,contactDraft,updateCommitteeContacts} from '../lib/school.mjs';
 import {TEAM_ROOT,TEAM_OFFICE,TEAM_ARCHIVE,TEAM_SITE} from '../lib/team-site.mjs';
 import {Studio} from '../lib/studio.mjs';
+import {discoverCredits,creditUrl,syncCredits} from '../lib/crew-sharing.mjs';
 import {receiptStill} from '../lib/alpaca.mjs';
 import {Office} from '../lib/office.mjs';
 import {readEnvelope,makeEnvelope,formLink,ticket,parseTicket,cloudReceipt,sent} from '../lib/envelope.mjs';
@@ -238,9 +239,20 @@ function tenantMock(t){
       },
       mail:async(to,subject,text,json,pdf)=>messages.push({to,subject,text,json,pdfHeader:pdf?Buffer.from(pdf.subarray(0,5)).toString():'',
         hasCover:!!(pdf&&receiptStill(json)&&Buffer.from(pdf).includes(readFileSync(new URL('../'+receiptStill(json).thumb,import.meta.url))))}),
-      call:async(path,{method,body,missing}={})=>{
+      call:async(path,{method,body,missing,headers}={})=>{
+        if(path.startsWith("/me/drive/search(q='MF2Crew2027')?")){
+          return {value:grants.filter(g=>g.user===u.id&&get(g.ref)).map(({ref})=>{
+            const meta=fetchFile(u,ref).meta;
+            return {name:meta.name,remoteItem:{id:meta.id,parentReference:meta.parentReference}};
+          })};
+        }
         const [,drive,id,action]=path.match(/^\/drives\/([^/]+)\/items\/([\w-]+)(.*)$/);
         const ref={drive,id};
+        if(!action&&method==='DELETE'){
+          const obj=fetchFile(u,ref,true);
+          if(headers['If-Match']!==obj.meta.eTag)throw ex(412);
+          all.delete(key(ref));return;
+        }
         if(action.startsWith('/permissions')){
           fetchFile(u,ref,true);
           const forItem=grants.filter(g=>key(g.ref)===key(ref));
@@ -283,6 +295,145 @@ async function setup(t){
   }
   return {o,a,b,office,...tenant};
 }
+test('a saved team links one isolated read-only summary to each school account, with no invitation mail',async t=>{
+  const {a,b,o,session,get,grants,messages}=await setup(t);
+  const c=session(uuid(),'cast@beijing101id.com');
+  await c.studio.open();
+  const crew=[a.u,b.u,c.u].map((u,i)=>({name:'成员'+i,className:'班级'+i,email:u.schoolEmail.toUpperCase()}));
+  crew[1].role='编剧、导演';crew[2].role='摄影';
+  crew.push({name:'手动署名',className:'B',email:''});
+  const info={...details(),crew,team:'摄制组',contact:'private-contact',description:'private-synopsis',members:'private-roles'};
+  const entry=await a.studio.project(info);
+  await a.studio.creditTail;
+  const project=()=>a.studio.data.projects[0];
+  assert.equal(project().crewSync.pending,false);
+  assert.deepEqual(project().crewSync.links.map(l=>l.email),[b.u.schoolEmail,c.u.schoolEmail]);
+  assert.equal(messages.length,0);
+  assert.equal(grants.length,2);
+  for(const g of grants)assert.equal(g.role,'read');
+  const bRef=project().crewSync.links[0];
+  const code=new URL(creditUrl(bRef)).hash.split('credit=')[1];
+  assert.ok(!code.includes('@'));
+  const card=JSON.parse(new TextDecoder().decode(get(bRef).bytes));
+  for(const hidden of [c.u.schoolEmail,'摄影','private-','手动署名','班级','receipts','fileIds','ticket'])assert.ok(!JSON.stringify(card).includes(hidden));
+  assert.equal((await discoverCredits(b.studio)).films[0].title,info.title);
+  assert.equal((await discoverCredits(b.studio)).films[0].role,'编剧、导演');
+  assert.equal((await discoverCredits(c.studio)).films[0].role,'摄影');
+  assert.deepEqual((await discoverCredits(c.studio)).films[0].stages,{});
+  assert.equal((await discoverCredits(o.studio,code)).invalid,true);
+  assert.equal((await discoverCredits(o.studio)).films.length,0);
+  assert.equal((await discoverCredits(b.studio,code)).invalid,false);
+  assert.equal((await discoverCredits(b.studio,code)).films.length,1);
+  assert.equal(b.studio.data.creditRefs.length,1);
+  await assert.rejects(b.graph.get(pointer(a.studio.meta)),e=>e.status===403);
+  await assert.rejects(b.graph.get(project().crewSync.links[1]),e=>e.status===403);
+  await assert.rejects(b.graph.write(a.studio.base,'film',{},get(bRef).meta),e=>e.status===403);
+  await a.studio.deliver(entry.event);
+  await a.studio.creditTail;
+  assert.equal(messages.length,1);
+  assert.equal(messages[0].to,o.u.schoolEmail);
+  assert.ok((await discoverCredits(b.studio)).films[0].stages.registration);
+  assert.equal(project().registrations[0].snapshot.crew.length,4);
+  await a.studio.project({...info,revision:project().revision,crew:[{...crew[2],role:'剪辑'}],title:'改名'},entry.id,{crewOnly:true});
+  await a.studio.creditTail;
+  assert.equal(project().registrations.length,1);
+  assert.equal(project().registrations[0].snapshot.crew.length,4);
+  assert.equal((await discoverCredits(b.studio,code)).films.length,0);
+  assert.equal((await discoverCredits(c.studio)).films[0].title,'改名');
+  assert.equal((await discoverCredits(c.studio)).films[0].role,'剪辑');
+  assert.equal(project().registrations[0].snapshot.crew[2].role,'摄影');
+  await a.studio.project({...info,revision:project().revision,crew:[]},entry.id,{crewOnly:true});
+  await a.studio.creditTail;
+  assert.equal(project().crewSync,undefined);
+  assert.equal((await discoverCredits(c.studio)).films.length,0);
+  assert.equal((await discoverCredits(a.studio)).films.length,0);
+});
+
+test('a missing permission or failed member can be retried after reload without undoing the film',async t=>{
+  const {a,b,session,grants}=await setup(t);
+  const original=a.graph.getToken;
+  a.graph.getToken=async scope=>{if(scope===SCOPE.share)throw ex(401);return original(scope)};
+  const crew=[b.u.schoolEmail,'again@beijing101id.com'].map((email,i)=>({name:'演员'+i,className:'G11',email}));
+  const entry=await a.studio.project({...details(),crew,purpose:'direct'});
+  await a.studio.creditTail;
+  assert.equal(a.studio.creditState.get(entry.id).permission,true);
+  assert.equal(a.studio.data.projects[0].crewSync.pending,true);
+  assert.equal(grants.length,0);
+  a.graph.getToken=original;
+  const realInvite=a.graph.invite;
+  a.graph.invite=async(ref,email,role)=>{
+    if(email===crew[1].email)throw ex(403);
+    return realInvite(ref,email,role);
+  };
+  const fresh=await new Studio(a.graph,a.u).open();
+  await fresh.creditTail;
+  assert.deepEqual(fresh.data.projects[0].crewSync.failed,[crew[1].email]);
+  assert.equal((await discoverCredits(b.studio)).films.length,1);
+  const c=session(uuid(),crew[1].email);await c.studio.open();
+  a.graph.invite=realInvite;
+  await syncCredits(fresh,entry.id,true);
+  assert.equal(fresh.data.projects[0].crewSync.pending,false);
+  assert.equal(grants.length,2);
+  assert.equal((await discoverCredits(c.studio)).films.length,1);
+  await syncCredits(fresh,entry.id,true);
+  assert.equal(grants.length,2);
+});
+test('an older browser cannot re-link a removed member on retry or delete a newer binding',async t=>{
+  const {a,b,session,grants}=await setup(t);
+  const c=session(uuid(),'alternate@beijing101id.com');
+  await c.studio.open();
+  const row={name:'同名',className:'G11',email:b.u.schoolEmail};
+  const info={...details(),purpose:'direct',crew:[row]};
+  const entry=await a.studio.project(info);
+  await a.studio.creditTail;
+  const newer=await new Studio(a.graph,a.u).open();
+  await newer.project({...info,revision:1,crew:[{...row,email:c.u.schoolEmail}]},entry.id);
+  await newer.creditTail;
+  await syncCredits(a.studio,entry.id,true);
+  assert.equal(a.studio.creditState.get(entry.id).changed,true);
+  assert.equal(grants.length,2);
+  assert.equal((await discoverCredits(b.studio)).films.length,0);
+  assert.equal((await discoverCredits(c.studio)).films.length,1);
+});
+test('a broad permission or wrong recipient prevents publishing the member copy',async t=>{
+  const {a,b,get,grants}=await setup(t);
+  const actual=a.graph.call;
+  a.graph.call=async(path,opts)=>{
+    const result=await actual(path,opts);
+    if(path.endsWith('/permissions')&&result.value.length)
+      result.value.push({roles:['read'],link:{scope:'organization'}});
+    return result;
+  };
+  const entry=await a.studio.project({...details(),purpose:'direct',
+    crew:[{name:'同学',className:'G10',email:b.u.schoolEmail}]});
+  await a.studio.creditTail;
+  assert.equal(a.studio.data.projects[0].crewSync.pending,true);
+  assert.equal((await discoverCredits(b.studio)).films.length,0);
+  const placeholder=JSON.parse(new TextDecoder().decode(get(grants[0].ref).bytes));
+  assert.equal(placeholder.film,undefined);
+  assert.equal(placeholder.recipient,undefined);
+  a.graph.call=actual;
+  await syncCredits(a.studio,entry.id,true);
+  assert.equal((await discoverCredits(b.studio)).films.length,1);
+  assert.equal(grants.length,1);
+});
+test('a member file with app-only ID metadata is rechecked by exact path, never by listing the parent',async t=>{
+  const {a,b}=await setup(t);
+  const entry=await a.studio.project({...details(),purpose:'direct',
+    crew:[{name:'成员',className:'G11',role:'导演',email:b.u.schoolEmail}]});
+  await a.studio.creditTail;
+  const link=a.studio.data.projects.find(p=>p.id===entry.id).crewSync.links[0];
+  const original=await b.graph.get(link);
+  b.graph.get=async()=>({...original,createdBy:{application:{id:CLIENT}}});
+  b.graph.find=async(dir,name)=>{
+    assert.equal(dir.id,original.parentReference.id);
+    assert.equal(name,original.name);
+    return original;
+  };
+  assert.equal((await discoverCredits(b.studio)).films[0].role,'导演');
+  b.graph.find=async()=>({...original,id:uuid()});
+  assert.equal((await discoverCredits(b.studio)).films.length,0);
+});
 test('private album survives simulated cloud reload, preserves two languages and excludes unfinished deliveries',async t=>{
   const {a,b}=await setup(t);
   const info={...details(),title:'窗',titleZh:'窗',titleEn:'A Window',descriptionZh:'**海棠**',descriptionEn:'A blossom.'};
