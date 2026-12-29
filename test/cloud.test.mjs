@@ -243,6 +243,25 @@ async function setup(t){
   }
   return {o,a,b,office,...tenant};
 }
+test('private album survives simulated cloud reload, preserves two languages and excludes unfinished deliveries',async t=>{
+  const {a,b}=await setup(t);
+  const info={...details(),title:'窗',titleZh:'窗',titleEn:'A Window',descriptionZh:'**海棠**',descriptionEn:'A blossom.'};
+  const entry=await a.studio.project(info);
+  const key=a.studio.data.projects[0].registrations[0].illustrations[0].key;
+  await assert.rejects(a.studio.feature(key),/自己已获得/);
+  const result=await a.studio.deliver(entry.event);
+  assert.equal(result.delivery.state,'mailed');
+  await a.studio.feature(key);
+  await a.studio.profile({email:a.u.schoolEmail});
+  await assert.rejects(b.studio.feature(key),/自己已获得/);
+  const fresh=await new Studio(a.graph,a.u).open();
+  assert.equal(fresh.data.profile.featured,key);
+  assert.equal(fresh.data.projects[0].titleEn,'A Window');
+  assert.equal(fresh.data.projects[0].registrations[0].snapshot.descriptionEn,'A blossom.');
+  await assert.rejects(fresh.project({...details(),title:'A Window'}),/同名/);
+  await fresh.feature('');
+  assert.equal(fresh.data.profile.featured,'');
+});
 test('private outboxes, automatic follow-up scan, archive and per-account pause',async t=>{
   const {o,a,b,office,grants}=await setup(t);
   assert.equal(office.provision,undefined);assert.equal(a.studio.bind,undefined);
@@ -752,7 +771,7 @@ test('selected receipts have two outcomes, a shared public comment, private reci
   assert.ok(boxes.every(b=>b.checked));assert.equal(controls['[data-receipt-count]'].textContent,'已选 2 条');
   boxes[1].checked=false;boxes[1].closest=()=>root;updateSelection(boxes[1]);assert.ok(all.indeterminate);
   assert.equal((dialog.match(/type="radio"/g)||[]).length,2);
-  assert.match(dialog,/已确定[\s\S]*待修改[\s\S]*textarea name="comment"/);
+  assert.match(dialog,/已确定[\s\S]*待修改[\s\S]*data-md="preview"[\s\S]*<textarea\b[^>]*\bname="comment"[^>]*maxlength="1200"/);
   assert.ok(!dialog.includes('内部备注不发出'));
   const ids=[first.id,second.id,first.id],comment='请补全片尾署名。\n修改后再次提交。';
   await assert.rejects(office.emailReceipts(ids,{review:'new'}));

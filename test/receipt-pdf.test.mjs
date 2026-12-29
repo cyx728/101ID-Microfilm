@@ -22,8 +22,8 @@ const asset=path=>readFileSync(new URL('../'+path,import.meta.url));
 const expectedImage=asset(receiptStill(receipt).thumb);
 
 test('every illustrated receipt has a gallery image and its own small print file',()=>{
-  assert.equal(STILLS.length,24);
-  assert.equal(new Set(STILLS.map(art=>art.key)).size,24);
+  assert.equal(STILLS.length,104);
+  assert.equal(new Set(STILLS.map(art=>art.key)).size,104);
   const photos=new Set();
   for (const art of STILLS) {
     assert.equal(asset(art.src).toString('ascii',8,12),'WEBP');
@@ -33,7 +33,7 @@ test('every illustrated receipt has a gallery image and its own small print file
     photos.add(jpg.toString('base64'));
   }
   assert.equal(photos.size,STILLS.length);
-  assert.equal(new Set(Array.from({length:256},(_,i)=>receiptStill(String(i)).key)).size,STILLS.length);
+  assert.equal(new Set(Array.from({length:256},(_,i)=>receiptStill(String(i)).key)).size,24);
 });
 
 test('receipt mail carries the original JSON and a readable PDF, never a partial acknowledgement',async()=>{
@@ -66,6 +66,17 @@ test('registration, pending, historical receipt and form exports remain distinct
   assert.ok(!Buffer.from(await form.arrayBuffer()).includes(expectedImage));
   assert.match((await PDFLib.PDFDocument.load(await form.arrayBuffer())).getTitle(),/参赛报名表/);
 });
+test('both entry languages and a newly earned cover reach form and receipt PDFs',async()=>{
+  const snapshot={title:'春日',titleZh:'春日',titleEn:'Spring Light',genre:'剧情片',track:'main',round:'regular',
+    descriptionZh:'## 开头\n**海棠**随风摇动。',descriptionEn:'A **blossom** by the lake.',purpose:'intent',leader:'田同学'};
+  const form=await registrationFile(snapshot);
+  const bytes=new Uint8Array(await form.arrayBuffer());save('bilingual',bytes);
+  assert.ok((await PDFLib.PDFDocument.load(bytes)).getPageCount()>=1);
+  const pdf=await receiptPdf({...notice,illustration:'instant',snapshot,comment:'**已确认**'});save('new-cover',pdf);
+  assert.ok(Buffer.from(pdf).includes(asset('./assets/frames/instant.jpg')));
+  assert.match((await PDFLib.PDFDocument.load(pdf)).getTitle(),/春日 \/ Spring Light/);
+});
+
 test('nested operations use file weights, keep progress monotonic and reserve completion',()=>{
   const amounts=[];
   const [movie,form]=materialParts(portion((msg,n)=>amounts.push(progressPercent(n)),.1,.9),[{size:900},{size:100}]);

@@ -1,0 +1,52 @@
+.name-fields { padding:0; border:0; min-width:0; display:grid; gap:14px; }
+.name-fields legend { font-size:1rem; color:var(--ink); font-weight:600; margin-bottom:5px; }
+.name-fields legend b { color:var(--red); }
+.name-fields .help { margin:0; line-height:1.6; }
+.name-fields .two-fields { margin:0; min-width:0; }
+.md-field { min-width:0; }
+.md-field > label { color:var(--ink); font-size:.94rem; font-weight:550; }
+.md-box { display:grid; min-width:0; background:var(--paper); border:1px solid var(--border); overflow:hidden; border-radius:13px; }
+.md-box:focus-within { box-shadow:0 0 0 3px #a3372916; border-color:#a9524c; }
+.md-box textarea,.md-box textarea:focus { padding:13px 15px; margin:0; border:0; border-radius:0; box-shadow:none; line-height:1.7; min-width:0; width:100%; }
+.md-box textarea[hidden],.md-preview[hidden] {display:none}
+.md-tools,.md-foot { display:flex; align-items:center; flex-wrap:wrap; color:var(--muted); font-weight:400; }
+.md-tools { padding:5px 8px; gap:3px; border-bottom:1px solid var(--border); }
+.md-tools button { min-width:33px; height:33px; display:inline-flex; align-items:center; justify-content:center; border:1px solid transparent; border-radius:7px; color:var(--ink); gap:5px; font:600 1rem var(--sans); }
+.md-tools button i { font:italic bold 1.16rem Georgia,serif; }
+.md-tools button > span:only-child { font-size:1.35rem; }
+.md-tools button > svg:not(.icon) { width:17px; height:17px; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; fill:none; }
+.md-tools button:last-child { margin-left:auto; padding:0 9px; font-size:.89rem; font-weight:500; }
+.md-tools button:is(:enabled:hover,:focus-visible,[aria-pressed=true]) { color:var(--wine); background:color-mix(in srgb,var(--red) 8%,transparent); border-color:color-mix(in srgb,var(--red) 19%,transparent); }
+.md-tools button:disabled { opacity:.44; cursor:default; }
+.md-foot { justify-content:space-between; padding:6px 13px; font-size:.82rem; font-variant-numeric:tabular-nums; border-top:1px solid var(--border); }
+.md-preview { padding:14px 16px; min-height:117px; max-height:48vh; overflow:auto; }
+.rich-text { font-size:.97rem; line-height:1.75; color:var(--ink); text-align:start; overflow-wrap:anywhere; word-break:normal; white-space:normal; }
+.rich-text :is(p,blockquote,h3,h4,h5,h6,li) { font:inherit; color:inherit; margin:.23em 0; white-space:pre-wrap; }
+.rich-text :is(h3,h4,h5,h6) { font-weight:650; margin:.6em 0 .25em; line-height:1.4; }
+.rich-text h3 { font-size:1.29em; }
+.rich-text h4 { font-size:1.13em; }
+.rich-text :is(ul,ol) { padding:0 0 0 1.6em; margin:.35em 0; display:block; }
+.rich-text ul { list-style:disc; }
+.rich-text ol { list-style:decimal; }
+.rich-text li { display:list-item; padding:0; border:none; }
+.rich-text a { color:var(--red); text-decoration:underline; text-underline-offset:3px; }
+.rich-text blockquote { padding:.2em 0 .2em 1em; border-inline-start:3px solid var(--red); color:var(--muted); }
+.rich-text pre,.rich-text code { font:400 .92em/1.6 ui-monospace,Consolas,monospace; white-space:pre-wrap; background:#8d786620; border-radius:5px; padding:.12em .32em; }
+.rich-text pre { padding:.75em; }
+.rich-text pre code { background:none; padding:0; }
+.rich-text hr { border:0; border-top:1px solid var(--border); margin:12px 0; }
+.rich-text :first-child { margin-top:0; }
+.rich-text :last-child { margin-bottom:0; }
+.rich-text em { font-style:italic; font-synthesis:style; }
+.rich-text strong { font-weight:700; }
+.synopsis-preview { margin-block:14px; max-width:100%; min-width:0; }
+.synopsis-preview summary { cursor:pointer; display:inline-flex; gap:6px; align-items:center; font-weight:600; color:var(--wine); }
+.synopsis-preview[open] summary .icon { transform:rotate(180deg); }
+.synopsis-preview .rich-text { margin-top:9px; padding:12px 14px; border-radius:12px; background:var(--paper); }
+@media(max-width:540px) {
+  .md-tools { gap:0; padding:4px 3px; }
+  .md-tools button { min-width:29px; height:36px; }
+  .md-tools button:last-child { padding-inline:6px; }
+  .md-tools button:last-child .icon { display:none; }
+  .md-box textarea { padding:11px 12px; }
+}

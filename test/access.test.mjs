@@ -23,7 +23,7 @@ const data=await import('../lib/data.mjs');
 const {state,canParticipate}=data;
 const pages=await import('../lib/pages.mjs');
 const {STAGES}=await import('../lib/content.mjs');
-const {profilePage}=await import('../lib/profile.mjs');
+const {profilePage,profilePanel}=await import('../lib/profile.mjs');
 const {adminPage}=await import('../lib/admin.mjs');
 const {home}=await import('../lib/home.mjs');
 const {previewImport}=await import('../lib/transfer.mjs');
@@ -43,7 +43,8 @@ test('public entry ignores old browser identities, including registration deep l
   assert.match(home(),/class="still-gallery"/);
   assert.match(home(),/上一张小羊驼插画/);
   assert.match(home(),/下一张小羊驼插画/);
-  assert.match(home(),/THE NEXT FRAME/);
+  assert.match(home(),/下一帧/);
+  assert.doesNotMatch(home()+pages.downloads(),/THE NEXT FRAME|Main Competition|Screening Plaza|AI Cinema|<span>Registration<\/span>|rule-star|hero-english/);
   assert.equal(attempts,0);
 });
 test('all public stage pages keep their task lists, dates, and five-step navigation',()=>{
@@ -104,20 +105,42 @@ test('all works stack in one list with independent progress, stage links, files 
     assert.ok(card.includes('#/register?edit='+id+'"')&&card.includes('data-action="registration-pdf"'));
     assert.ok(card.includes('data-id="receipt-'+id+'"')&&card.includes('data-id="file-'+id+'"'));
     assert.ok(!card.includes('receipt-'+(i?'A':'B')));
+    assert.match(card,/<\/section>\s*<div class="film-progress">[\s\S]+?<div class="work-records">[\s\S]+?<footer class="next-step">[\s\S]+?提交素材<\/a>\s*<\/div><\/footer>\s*<\/article>/);
+    assert.match(card.match(/<footer[\s\S]*?<\/footer>/)[0],new RegExp('href="#/stage/(?:priority|regular)\\?project='+id+'"'));
   }
   assert.equal(state.selected,'B');
+});
+
+test('each film keeps its upload link below the history and carries the correct film and round',()=>{
+  const p={id:'A',title:'第一部作品',leader:'测试',genre:'剧情片',purpose:'direct',revision:1,track:'main',
+    files:[{id:'outline',name:'大纲.txt',stage:'prepare',kind:'outline',size:50,createdAt:'2026-12-28T02:20:00Z'}],
+    receipts:[{id:'first',stage:'prepare',submittedAt:'2026-12-28T02:20:00Z',fileIds:[]}],registrations:[],steps:{}};
+  const selected='B';
+  Object.assign(state,{available:true,user:{kind:'school',id:'school'},selected,projects:[p,{...p,id:'B',title:'第二部作品',files:[],receipts:[]}]});
+  const page=()=>pages.worksPage().match(/<article [\s\S]*?<\/article>/)[0];
+  const footer=()=>page().match(/<footer[\s\S]*?<\/footer>/)[0];
+  p.round='priority';
+  assert.ok(footer().includes('#/stage/priority?project=A'));
+  p.receipts.unshift({id:'r1',stage:'priority',submittedAt:'2027-03-27T08:00:00Z',fileIds:[]});
+  assert.match(footer(),/核对回执[\s\S]*#\/stage\/regular\?project=A/);
+  assert.ok(page().includes('更多回执'));
+  p.files.unshift({id:'new-file',name:'新版.mp4',stage:'priority',kind:'film',size:1024,createdAt:'2027-03-28T08:00:00Z'});
+  assert.ok(footer().includes('#/stage/priority?project=A'));
+  assert.ok(page().includes('更多文件'));
+  assert.equal(state.selected,selected);
 });
 
 test('profile lists every film with its own progress, detail link and most recent stage',()=>{
   const film=(id,track,steps)=>({id,title:'同名<影片>',track,steps,files:[],receipts:[],updatedAt:'2026-12-28T02:20:00Z'});
   Object.assign(state,{available:true,user:{kind:'school',name:'测试用户',id:'school'},selected:'B',projects:[]});
-  assert.match(profilePage(),/从第一部作品开始/);
+  assert.match(profilePage(),/片场工作室/);
+  assert.match(profilePanel('projects'),/从第一部作品开始/);
   state.projects=[
     film('A','main',{launch:{updatedAt:'2026-12-20',checked:['rules','direction']},prepare:{updatedAt:'2026-12-21',checked:[]}}),
     film('B','ai',{regular:{updatedAt:'2026-12-22',checked:[]}}),
     film('C','showcase',{})
   ];
-  const cards=profilePage().match(/<article class="resume-project"[\s\S]*?<\/article>/g);
+  const cards=profilePanel('projects').match(/<article class="resume-project"[\s\S]*?<\/article>/g);
   assert.equal(cards.length,3);
   for(const [i,id] of ['A','B','C'].entries()){
     assert.ok(cards[i].includes('同名&lt;影片&gt;'));
