@@ -28,7 +28,7 @@ test('a Beijing calendar day grants one still, including after the album is comp
   const checkins=[first];
   assert.equal(first.day,'2026-12-31');
   assert.deepEqual(dailyReward([],checkins,t-12000),first);
-  for(let i=0;i<104;i++)checkins.push(dailyReward([],checkins,t+1+i*86400000));
+  for(let i=0;i<STILLS.length;i++)checkins.push(dailyReward([],checkins,t+1+i*86400000));
   assert.equal(checkins[1].day,'2027-01-01');
   assert.equal(validCheckins(checkins),true);
   assert.equal(validCheckins([first,first]),false);
@@ -36,9 +36,9 @@ test('a Beijing calendar day grants one still, including after the album is comp
   assert.equal(validCheckins([{...first,key:MOTIONS[0].key}]),false);
   assert.equal(validCheckins([{...first,at:'invalid'}]),false);
   assert.equal(validCheckins([null]),false);
-  assert.equal(new Set(checkins.slice(0,104).map(c=>c.key)).size,104);
+  assert.equal(new Set(checkins.slice(0,STILLS.length).map(c=>c.key)).size,STILLS.length);
   const cards=collectionOf([],{checkins,recent:true});
-  assert.equal(cards.length,104);
+  assert.equal(cards.length,STILLS.length);
   assert.ok(cards.every(c=>c.daily&&!c.art.animated&&!c.receipt));
   assert.equal(cards[0].count,2);
   assert.equal(cards[0].art.key,checkins.at(-1).key);
@@ -106,7 +106,7 @@ const submit=(all,p,stage,fileCount=0,checked=[])=>{
   return r;
 };
 const collected=all=>collectionOf(all).filter(c=>!c.art.animated);
-test('the 104 stills require two films, with either window, optional signup, different tracks and file counts',()=>{
+test('each film earns 52 credits and the fourth fills the 204-still album before conversion',()=>{
   for(const intent of [false,true])for(const firstStage of ['launch','prepare'])for(const fileCount of [1,3]){
     const all=[work(),work()];
     for(const [n,p] of all.entries()){
@@ -129,36 +129,45 @@ test('the 104 stills require two films, with either window, optional signup, dif
       assert.match(rewardPanel(r),/静态贴画 24 张 \/ 动态贴画 1 张/);
       if(!n)assert.equal(submit(all,p,'regular',fileCount).illustrations.length,0);
     }
+    assert.equal(collected(all).length,104);
+    for(const round of ['priority','regular']){
+      const film=work();all.push(film);
+      submit(all,film,'launch');
+      submit(all,film,'prepare');
+      const final=submit(all,film,round,fileCount);
+      assert.equal(final.illustrations.length,round==='priority'?24:20);
+      assert.equal(final.bonusAnimations.length,round==='priority'?0:2);
+    }
     assert.deepEqual(collected(all).map(c=>c.art.index),STILLS.map(a=>a.index));
     const indices=collectionOf(all).map(c=>c.art.index);
     assert.deepEqual(indices,[...indices].sort((a,b)=>a-b));
-    const third=work();all.push(third);
-    const reg=submit(all,third,'registration');
+    const extra=work();all.push(extra);
+    const reg=submit(all,extra,'registration');
     assert.deepEqual([reg.stickerUnits,reg.illustrations.length,reg.bonusAnimations.length,reg.carry],[1,0,0,1]);
     assert.equal(receiptStill(reg).key,reg.animation);
-    const first=submit(all,third,'launch');
+    const first=submit(all,extra,'launch');
     assert.deepEqual([first.stickerUnits,first.illustrations.length,first.bonusAnimations.length,first.carry],[13,0,7,0]);
     assert.match(rewardPanel(first),/静态贴画 0 张 \/ 动态贴画 8 张/);
-    const next=submit(all,third,'prepare',1);
+    const next=submit(all,extra,'prepare',1);
     assert.equal(next.bonusAnimations.length,7);
-    const movie=submit(all,third,'regular',3);
+    const movie=submit(all,extra,'regular',3);
     assert.equal(movie.bonusAnimations.length,12);
     assert.equal(new Set([movie.animation,...movie.bonusAnimations]).size,13);
-    assert.equal(collected(all).length,104);
+    assert.equal(collected(all).length,STILLS.length);
     assert.equal(collectionOf(all).filter(c=>c.art.animated).length,20);
-    assert.equal(submit(all,third,'priority',3).stickerUnits,0);
+    assert.equal(submit(all,extra,'priority',3).stickerUnits,0);
   }
 });
 test('near completion, one missing still wins first, then bonus motions and an odd credit carry over',()=>{
-  const first=work(),second=work(),extra=work(),all=[first,second,extra];
-  for(const p of [first,second])for(const stage of ['launch','prepare','priority'])submit(all,p,stage);
-  const last=second.receipts.at(-1);
+  const extra=work(),all=[work(),work(),work(),work(),extra];
+  for(const p of all.slice(0,4))for(const stage of ['launch','prepare','priority'])submit(all,p,stage);
+  const last=all[3].receipts.at(-1);
   const missing=last.illustrations.pop().key;
   last.stickerUnits--;
   const r=submit(all,extra,'prepare',1,['roles']);
   assert.deepEqual(r.illustrations.map(a=>a.key),[missing]);assert.equal(receiptStill(r).key,missing);
   assert.equal(r.bonusAnimations.length,6);assert.equal(r.carry,1);
-  assert.equal(collected(all).length,104);
+  assert.equal(collected(all).length,STILLS.length);
   const other=work();all.push(other);
   const signup=submit(all,other,'registration');
   assert.equal(signup.bonusAnimations.length,1);assert.equal(signup.carry,0);
@@ -183,12 +192,12 @@ test('the 20 animated stickers are collected once before repeats, with 18 places
   const p=work();
   for(let i=0;i<21;i++)p.receipts.push(illustrateReceipt([p],p.id,record()));
   const cards=collectionOf([p]),movies=cards.filter(c=>c.art.animated);
-  assert.equal(MOTIONS.length,20);assert.equal(ARTWORK.length,124);
+  assert.equal(MOTIONS.length,20);assert.equal(ARTWORK.length,224);
   assert.equal(movies.length,20);assert.equal(movies.reduce((n,c)=>n+c.count,0),21);
-  assert.equal(new Set(ARTWORK.map(a=>a.index)).size,124);
-  assert.equal(new Set(ARTWORK.map(a=>a.key)).size,124);
-  assert.equal(new Set(ARTWORK.map(a=>a.serial)).size,124);
-  assert.deepEqual(STILLS.map(a=>a.serial),Array.from({length:104},(_,i)=>String(i+1).padStart(3,'0')));
+  assert.equal(new Set(ARTWORK.map(a=>a.index)).size,ARTWORK.length);
+  assert.equal(new Set(ARTWORK.map(a=>a.key)).size,ARTWORK.length);
+  assert.equal(new Set(ARTWORK.map(a=>a.serial)).size,ARTWORK.length);
+  assert.deepEqual(STILLS.map(a=>a.serial),Array.from({length:205},(_,i)=>String(i+1).padStart(3,'0')).filter(id=>id!=='125'));
   assert.deepEqual(movies.map(c=>c.art.serial),Array.from({length:20},(_,i)=>'A'+String(i+1).padStart(3,'0')));
   const movie=movies[0];
   assert.match(albumSpread(cards,'',6),/#A001/);
@@ -264,7 +273,7 @@ test('safe Markdown is rendered without HTML injection or remote embeds, text ex
 test('translations cover the public timeline, every collectible, downloads and mixed progress text',()=>{
   const values=STAGES.flatMap(s=>[s.title,s.short,s.intro,s.date,s.action,s.body,...s.tasks.flatMap(t=>[t.title,t.detail])]);
   for(const s of [...values,...ARTWORK.flatMap(s=>[s.title,s.alt]),...RESOURCES.map(r=>r.name),
-     '已集齐 9 / 104 张','已自动保存 – 2027.05.14 11:00','播放背景音乐《光落幕起》','作品已提交 3 次','共 9 项资源']){
+     '已集齐 9 / 224 张','已自动保存 – 2027.05.14 11:00','播放背景音乐《光落幕起》','作品已提交 3 次','共 9 项资源']){
     assert.doesNotMatch(translate(s),/[\p{Script=Han}]/u,s);
   }
   assert.equal(translate('A user title'),'A user title');
