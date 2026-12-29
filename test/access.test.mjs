@@ -155,10 +155,11 @@ test('profile lists every film with its own progress, detail link and most recen
   assert.equal(state.selected,'B');
 });
 
-test('studio shows parallel film timelines with separate tasks, deliveries, pagination and an accessible enlarged view',()=>{
+test('studio stacks all film timelines in one scrollable list with independent tasks and deliveries',()=>{
   const film=id=>({id,title:'作品 <'+id+'>',steps:{launch:{checked:['rules','team','direction']}},files:[],receipts:[]});
   Object.assign(state,{available:true,user:{kind:'school',id:'test',name:'测试'},selected:'B',projects:[]});
   const empty=chalkboard();
+  assert.doesNotMatch(empty,/class="chalk-lines" tabindex/);
   assert.match(empty,/首轮准备[\s\S]*第二轮准备/);
   assert.match(empty,/03\.29[\s\S]*05\.14/);
   assert.ok(empty.includes('#/stage/regular?task=finalcut'));
@@ -170,17 +171,24 @@ test('studio shows parallel film timelines with separate tasks, deliveries, pagi
   assert.match(first,/chalk-started[^>]*launch\?project=A/);
   assert.match(first,/chalk-queued[^>]*prepare\?project=A/);
   assert.match(first,/chalk-sent[^>]*regular\?project=B/);
-  assert.equal((first.match(/class="chalk-lane chalk-film"/g)||[]).length,2);
-  assert.ok(!first.includes('project=C'));
-  assert.ok(chalkboard(1).includes('project=C'));assert.ok(chalkboard(-1).includes('project=E'));
-  assert.equal(chalkboard(3),first);assert.equal(state.selected,'B');
+  assert.match(first,/class="chalk-lines" tabindex="0" role="region"/);
+  assert.doesNotMatch(first,/room-page|chalk-pager|data-page|data-jump/);
+  assert.deepEqual([...first.matchAll(/data-film="([^"]+)"/g)].map(m=>m[1]),films.map(f=>f.id));
+  assert.equal(state.selected,'B');
   films[4].receipts=[{stage:'regular',delivery:{state:'archived'}}];
-  assert.match(chalkboard(2),/展映准备[\s\S]*awards\?project=E&amp;task=screening/);
   const all=profilePanel('board');
   for(const {id} of films){
     assert.ok(all.includes('作品 &lt;'+id+'&gt;'));
-    for(const stage of STAGES)assert.ok(all.includes('#/stage/'+stage.id+'?project='+id+'"'));
+    for(const view of [first,all]){
+      assert.ok(view.includes('#/works?project='+id+'"'));
+      for(const stage of STAGES)assert.ok(view.includes('#/stage/'+stage.id+'?project='+id+'"'));
+    }
   }
+  state.projects=films.slice(-2);
+  assert.doesNotMatch(chalkboard(),/class="chalk-lines" tabindex/);
+  state.projects=films.slice(-1);
+  assert.match(chalkboard(),/展映准备[\s\S]*awards\?project=E&amp;task=screening/);
+  state.projects=films;
   state.user=null;
   assert.doesNotMatch(profilePanel('board')+profilePage(),/project=|作品 &lt;/);
 });
