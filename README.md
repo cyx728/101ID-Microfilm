@@ -2,7 +2,7 @@
 
 北京一零一中国际部第二届微电影节，2026 — 2027。
 
-[进入电影节](https://cyx728.github.io/101ID-Microfilm/)　–　[报名须知](https://cyx728.github.io/101ID-Microfilm/#/register)　–　[电影节进程](https://cyx728.github.io/101ID-Microfilm/#/stage)　–　[下载中心](https://cyx728.github.io/101ID-Microfilm/#/downloads)　–　[联系我们](https://cyx728.github.io/101ID-Microfilm/#/contact)
+[进入电影节](https://cyx728.github.io/101ID-Microfilm/) – [报名须知](https://cyx728.github.io/101ID-Microfilm/#/register) – [电影节进程](https://cyx728.github.io/101ID-Microfilm/#/stage) – [下载中心](https://cyx728.github.io/101ID-Microfilm/#/downloads) – [联系我们](https://cyx728.github.io/101ID-Microfilm/#/contact)
 
 ## 浏览与配乐
 
@@ -38,7 +38,7 @@
 
 **校外仅浏览，校内可报名。** 访客无需账号即可查看参赛单元、两轮赛程、任务清单和公开素材。学校成员在官网登录后可以保存资料、上传文件与投递。磁盘离线包只供浏览。
 
-[在线报名](https://cyx728.github.io/101ID-Microfilm/#/register)　–　[我的作品](https://cyx728.github.io/101ID-Microfilm/#/works)　–　[个人主页](https://cyx728.github.io/101ID-Microfilm/#/profile)
+[在线报名](https://cyx728.github.io/101ID-Microfilm/#/register) – [我的作品](https://cyx728.github.io/101ID-Microfilm/#/works) – [个人主页](https://cyx728.github.io/101ID-Microfilm/#/profile)
 
 1. 选择学校的工作或学校账号。网站向 Microsoft 核验租户、成员类型和本人账号。云端登录不会向本站收集学校密码。学校 OneDrive 的应用文件夹保存个人作品、进度与素材。
 2. 在「参赛报名」中填写作品和主创信息。展映授权在正式投稿时确认。草稿自动保存在当前标签页。点击「下载报名表 PDF」可保存当前填写内容。下载不会提交报名，取消勾选意向报名可直接创建作品。
@@ -111,13 +111,13 @@
 
 ## 本地预览
 
-**Windows 一键启动**　双击 [一键启动.cmd](一键启动.cmd)，在浏览器打开 [本机前端](http://127.0.0.1:3028/)。安装了 Node.js 24 及以上时，脚本会启动本地预览。未找到 Node.js 时会直接打开离线网页。
+**Windows 一键启动** 双击 [一键启动.cmd](一键启动.cmd)，在浏览器打开 [本机前端](http://127.0.0.1:3028/)。安装了 Node.js 24 及以上时，脚本会启动本地预览。未找到 Node.js 时会直接打开离线网页。
 
 前端只监听 `127.0.0.1`，收件接口固定转发至本机端口 `3027`。只启动前端时仅可浏览。配套后端启动后刷新页面，以页脚「本机收件服务」为准。可用 `FESTIVAL_FRONT_PORT`、`FESTIVAL_PORT` 分别配置前后端端口，`FESTIVAL_NO_OPEN=1` 关闭自动打开浏览器。
 
-**离线浏览**　保存完整目录，用 Chrome 或 Edge 打开 `index.html`。如果目录位于云盘，请先确认素材已下载到本机。离线时仍可浏览公开赛程和下载素材。
+**离线浏览** 保存完整目录，用 Chrome 或 Edge 打开 `index.html`。如果目录位于云盘，请先确认素材已下载到本机。离线时仍可浏览公开赛程和下载素材。
 
-**静态预览**　也可在本目录启动任一静态 HTTP 服务。例如已有 Python 3 时运行以下命令，然后打开 [本机预览](http://127.0.0.1:4317/)。
+**静态预览** 也可在本目录启动任一静态 HTTP 服务。例如已有 Python 3 时运行以下命令，然后打开 [本机预览](http://127.0.0.1:4317/)。
 
 ```sh
 python -m http.server 4317 --bind 127.0.0.1

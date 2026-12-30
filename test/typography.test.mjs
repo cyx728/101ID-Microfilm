@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import './print-node.mjs';
-import {printDocument} from '../lib/print.mjs';
+import {clean,printDocument} from '../lib/print.mjs';
 
 const read=(name,encoding='utf8')=>readFileSync(new URL('../'+name,import.meta.url),encoding);
 const names=folder=>readdirSync(new URL('../'+folder,import.meta.url));
@@ -14,7 +14,7 @@ test('site uses four local families, gives Latin priority and covers fixed publi
   assert.match(base,/--serif:\s*"Noto Serif","Noto Serif SC",serif/);
   const copy=['index.html','assets/trailer.vtt',...names('lib').map(f=>'lib/'+f),...names('styles').map(f=>'styles/'+f)]
     .map(f=>read(f)).join('\n');
-  assert.doesNotMatch(copy,/\u00b7|&middot;|&#183;|\b(?:Georgia|KaiTi|Consolas|monospace|Helvetica|system-ui)\b/);
+  assert.doesNotMatch(copy,/\u3000|&#(?:12288|[xX]3000);|\u00b7|&middot;|&#183;|\b(?:Georgia|KaiTi|Consolas|monospace|Helvetica|system-ui)\b/);
   const han=new Set(copy.match(/\p{Script=Han}/gu));
   for(const face of ['sans','serif']){
     const all=new Set();
@@ -35,6 +35,10 @@ test('site uses four local families, gives Latin priority and covers fixed publi
   for(const [,file] of css.matchAll(/url\(\.\.\/(assets\/fonts\/[^)]+)\)/g)){
     assert.equal(read(file,null).toString('ascii',0,4),'wOF2');
   }
+});
+
+test('PDF text changes each ideographic space to one regular space without collapsing alignment',()=>{
+  assert.equal(clean('影片\u3000Title\u3000\u3000A  B\n下一行'),'影片 Title  A  B\n下一行');
 });
 
 test('mixed-language PDFs use embedded Noto faces for Latin and Chinese',async()=>{

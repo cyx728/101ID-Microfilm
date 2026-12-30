@@ -149,7 +149,7 @@
  .reg-columns{display:none}
  .film-reg summary{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) 18px;gap:11px 15px;padding-inline:5px}
  .reg-owner{grid-area:2/1}
- .reg-owner strong:before{content:"负责人　";font-size:.75rem;color:var(--muted)}
+ .reg-owner strong:before{content:"负责人 ";font-size:.75rem;color:var(--muted)}
  .reg-date{grid-area:3/1/4/3;display:flex!important;gap:7px}
  .reg-date br{display:none}
  .reg-status{grid-area:1/2}
