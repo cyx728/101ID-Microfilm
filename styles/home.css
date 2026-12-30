@@ -17,7 +17,8 @@ html.home-route { scroll-snap-type:y mandatory; scroll-padding-top:0; }
 .hero-layout { display:flex; align-items:center; min-height:100%; padding:120px 0 124px; --max:1570px; }
 .hero-copy { margin-left:1.1%; display:flex; flex-direction:column; align-items:flex-start; animation:title-in .84s .05s var(--ease) both; }
 @keyframes title-in { from { opacity:0; transform:translateY(12px); } }
-.festival-label { display:flex; align-items:center; gap:15px; color:#f9dfbd; font-size:clamp(.92rem,1.14vw,1.24rem); letter-spacing:.025em; font-weight:450; }
+.festival-label { display:flex; align-items:center; gap:6px; color:#f9dfbd; font-size:clamp(.92rem,1.14vw,1.24rem); letter-spacing:.025em; font-weight:450; }
+.festival-label:hover span,.co-create a:hover { text-decoration:underline; text-underline-offset:.28em; }
 .hero h1 { margin:clamp(22px,3.35vh,42px) 0 0 -.05em; font:550 clamp(116px, min(10.1vw, 19vh), 190px)/1.07 var(--serif); letter-spacing:.034em; background:linear-gradient(164deg,#fff9e4 14%,#ffebc6 50%,#ecc180); background-clip:text; -webkit-background-clip:text; color:transparent; filter:drop-shadow(0 4px 22px #21040135); }
 .tagline { font-size:clamp(1.08rem,1.44vw,1.56rem); font-weight:400; line-height:1.5; letter-spacing:.17em; margin:clamp(22px,3.7vh,46px) 0 0 3px; }
 .tagline span { font-family:var(--latin); font-size:1.1em; letter-spacing:.045em; margin:0 .18em; }
@@ -99,6 +100,7 @@ html.home-route { scroll-snap-type:y mandatory; scroll-padding-top:0; }
 .award-art p { font:500 1.5rem/1.5 var(--serif); letter-spacing:.22em; color:#f8d9a6; }
 .co-create { padding:32px 0; display:flex; align-items:center; gap:18px; color:#d7b697; border-top:1px solid #ffe1a533; font-size:.9rem; }
 .co-create span { white-space:nowrap; color:#ffe7b9; }
+.co-create a { display:inline-flex; align-items:center; gap:6px; color:#ffe7b9; margin-inline-start:auto; }
 .reveal { transition:opacity .7s, transform .75s var(--ease); }
 .pre-reveal { opacity:0; transform:translateY(20px); }
 

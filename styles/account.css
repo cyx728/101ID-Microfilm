@@ -150,9 +150,8 @@
   .log-line small:first-of-type { grid-column:1 / 4; }
 }
 @media(max-width:600px) {
-  .page-head-inner:has(> .btn) { position:relative; padding-block:22px; }
-  .page-head-inner > .btn { position:absolute; right:0; top:20px; }
-  .page-head-inner:has(> .btn) h1 { max-width:calc(100% - 116px); }
+  .page-head-inner:has(> .btn) { flex-flow:row wrap; align-items:center; gap:8px 12px; padding-block:18px; }
+  .page-head-inner:has(> .btn) > div:first-child { max-width:100%; }
   .page-head-inner:has(> .btn) .page-intro { margin-top:9px; }
   .pull-panel { padding:18px 20px; }
   .pull-panel .btn { width:100%; }

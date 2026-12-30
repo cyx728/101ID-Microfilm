@@ -136,6 +136,7 @@ strong,b { font-weight:600; }
 .stage-menu { position:absolute; top:calc(100% + 8px); left:50%; width:290px; translate:-50% 0; background:#fffdfaf7; -webkit-backdrop-filter:blur(26px); backdrop-filter:blur(26px); padding:9px; border-radius:20px; box-shadow:0 15px 55px #1b0c0b28,0 2px 7px #1b0c0b08; animation:pop .2s var(--ease); transform-origin:50% 0; }
 .stage-menu a { display:grid; align-items:center; grid-template-columns:30px 1fr 14px; padding:11px; gap:8px; color:var(--ink); font-size:.94rem; border-radius:13px; }
 .stage-menu a:hover { background:#f3eae3; }
+.stage-menu a[aria-current=step] { background:color-mix(in srgb,currentColor 8%,transparent); font-weight:600; }
 .stage-menu a span { font:italic 1.22rem var(--latin); color:var(--wine); }
 .stage-menu small { display:block; font-size:.75rem; color:var(--muted); margin-top:2px; font-variant-numeric:tabular-nums; }
 .stage-menu .icon { color:#9b8a7d; }

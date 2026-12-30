@@ -6,6 +6,9 @@ import captions from '../assets/trailer.vtt';
 import zh from '../assets/pdf/zh-sans-regular.woff';
 import en from '../assets/pdf/en-sans-regular.woff';
 import bold from '../assets/pdf/en-sans-bold.woff';
+import entryPage from '../assets/pdf/entry-form.pdf';
+import entryLatin from '../assets/pdf/en-serif-regular.woff';
+import entryChinese from '../assets/pdf/zh-serif-regular.woff';
 import { setLocalPrintAssets } from '../lib/form-pdf.mjs';
 import outline from '../assets/resources/outline-guide.docx';
 import ai from '../assets/resources/ai-guide.docx';
@@ -41,7 +44,10 @@ document.addEventListener('click', event => {
   setTimeout(() => URL.revokeObjectURL(copy.href), 60000);
 });
 
-setLocalPrintAssets({zh,en,bold},schoolDark);
+const printFiles=new Map([
+  ['pdf/entry-form.pdf',entryPage],['pdf/en-serif-regular.woff',entryLatin],['pdf/zh-serif-regular.woff',entryChinese]
+]);
+setLocalPrintAssets({zh,en,bold},schoolDark,path=>printFiles.get(path));
 // file: has an opaque origin. Bundle exactly the same rules and slices as HTTP.
 const fonts=document.createElement('style');
 // The static preview cannot open a personal portfolio. Only embed the

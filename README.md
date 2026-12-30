@@ -2,9 +2,11 @@
 
 北京一零一中国际部第二届微电影节，2026 — 2027。
 
-[进入电影节](https://cyx728.github.io/101ID-Microfilm/) – [报名须知](https://cyx728.github.io/101ID-Microfilm/#/register) – [电影节进程](https://cyx728.github.io/101ID-Microfilm/#/stage) – [下载中心](https://cyx728.github.io/101ID-Microfilm/#/downloads) – [联系我们](https://cyx728.github.io/101ID-Microfilm/#/contact)
+[进入电影节](https://cyx728.github.io/101ID-Microfilm/) – [启幕公告](https://cyx728.github.io/101ID-Microfilm/#/announcements) – [参赛报名](https://cyx728.github.io/101ID-Microfilm/#/register) – [电影节进程](https://cyx728.github.io/101ID-Microfilm/#/stage) – [下载中心](https://cyx728.github.io/101ID-Microfilm/#/downloads) – [社区](https://cyx728.github.io/101ID-Microfilm/#/community) – [联系我们](https://cyx728.github.io/101ID-Microfilm/#/contact)
 
 ## 浏览与配乐
+
+「公告」提供两大竞赛单元、非竞赛展映、截止时间、报名和资料入口。选好中英文后，点「复制启幕文案」即可复制该语言的邀请和公开链接。「社区」提供组队招募文案和导师、工作坊、赛事答疑指引。请通过校内通知加入沟通群，或登录学校账号后联系组委会。复制文案不会自动发消息。
 
 在首页「从启幕到红毯」可以翻看 24 张小羊驼插画。每次进入首页时随机展示一张，点击图片可放大，使用画面上的箭头或键盘左右键翻页。
 
@@ -111,6 +113,13 @@
 
 在报名页展开「在线填写投稿材料」可下载填写后的 PDF。在投稿页也可在线填写并添加 PDF，或直接上传已有文件。大纲可在准备阶段编写，投稿时勾选是否随片提交。AI 创作过程说明可添加多条关键片段记录。两份创作材料的填写草稿按账号和作品暂存于当前标签页。下载和添加附件都不会自动投稿。
 
+### 作品登记表与签名
+
+1. 从[下载中心的创作参考](https://cyx728.github.io/101ID-Microfilm/#/downloads?type=guides)预览《作品登记表》，点「前往在线填写」。已有作品也可进入本片的投稿页，保存好成员后点「填写作品登记表」。
+2. 选好导演，核对团队名单。导演排在首行。请每位成员本人阅读承诺，依次点姓名旁的「手写签名」，用手指、触控笔或鼠标签写，点「确认签名」。可以撤销一笔、清空重写或修改个人签名。也可以由本人键入姓名。
+3. 全员确认、填写日期后，在开放的投稿轮次点「生成并添加 PDF」。上传完成后核对本轮材料，再提交本阶段。若需要分开签署，可先下载未签完的 PDF，补齐签名后上传。
+4. 手写笔迹和键入的签名只保留在本次打开的登记表中，不写入草稿。关闭表单后需重签。下载或添加的 PDF 包含签名和联系方式，请妥善保管。网站不单独发送笔迹，也不提供签名者身份认证。
+
 ## 本地预览
 
 **Windows 一键启动** 双击 [一键启动.cmd](一键启动.cmd)，在浏览器打开 [本机前端](http://127.0.0.1:3028/)。安装了 Node.js 24 及以上时，脚本会启动本地预览。未找到 Node.js 时会直接打开离线网页。
@@ -135,6 +144,7 @@ python -m http.server 4317 --bind 127.0.0.1
 - `lib/appearance.js` 在绘制前应用外观设置，`styles/appearance.css` 管理主题与导航控件。`lib/music.mjs` 负责配乐、跨标签页控制、系统媒体控件及宣传片联动。音乐文件保留在 `assets/curtain-light.mp3`。
 - 网页英文使用 Noto Sans / Noto Serif，中文使用 Noto Sans SC / Noto Serif SC。`styles/fonts.css` 只加载本网站的 WOFF2。中文按页面常用字与其余字符分包，移除与英文字体重叠的拉丁字形。文件预览只嵌入公开页面所需字形。
 - 报名表、个人及组委会 PDF 回执共用 `lib/print.mjs`。按字形选择 Noto Sans 或 Noto Sans SC，再使用同一字体计算宽度、折行与绘制。PDF 嵌入所用字形，英文字体优先，数字和英文文件名沿用英文样式。四份 Word 文档按组委会原件提供。详见 [依赖与字体许可](assets/pdf/LICENSES.txt)。
+- `lib/entry-print.mjs` 在 Word 导出的双页 A4 底版 `assets/pdf/entry-form.pdf` 上填写答案。原有印刷内容和页码保留，新增文字使用 Noto Serif 和 Noto Serif SC，签名按矢量路径绘制。较长内容可以撑高对应表格行或进入续表。更新模板前先按 `tools/prepare-entry-template.py` 的说明重新导出 Word、核对字段坐标和文件版本，再构建站点。
 - 「我的作品」中的每份意向报名和阶段回执均可下载 PDF 或 JSON，历史记录按原提交快照生成。新归档目录保留 `receipt.json` 并尝试一并保存 `receipt.pdf`。组委会在详情页可随时下载 PDF，无需重发邮件。
 - 投递、归档、目录同步和批量操作在弹窗中显示百分比。文件传输按大小加权，等待 Microsoft 确认时保持当前进度，写入完成后再显示 100%。
 - `lib/receipt.mjs` 使用提交时保存的资料生成 UTF-8 JSON 回执，格式为 `101id-microfilm/receipt/v1`。包含作品快照、阶段、时间、勾选项目、说明与文件版本。请妥善保管包含联系方式的 PDF 和回执。

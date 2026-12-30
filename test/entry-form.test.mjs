@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import {writeFileSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {randomUUID,createHash} from 'node:crypto';
-import {entryFile,entryIssue,defaults,entryCrew,entryName,pledges} from '../lib/entry-form.mjs';
+import {entryFile,entryIssue,defaults,entryCrew,entryName,entryOrder,pledges} from '../lib/entry-form.mjs';
+import {inkBounds,strokePath} from '../lib/ink.mjs';
 import {materialFile,processDefaults} from '../lib/material-form.mjs';
 import {TRACKS,validateFile,submissionTimes,submissionBlock,validateMaterials,pullFromPriority,slots} from '../lib/rules.mjs';
 import {RESOURCES,STAGES,DOCUMENTS,resourceName,resourceUrl} from '../lib/content.mjs';
@@ -16,7 +17,49 @@ const film={title:'雨后的荷塘',titleZh:'雨后的荷塘',titleEn:'After the
   crew:[{name:'小叶',className:'高一 1 班',role:'录音',email:''},{name:'小荷',className:'高二 2 班',role:'导演、编剧',email:''}]};
 const fields={...defaults(film),minutes:'5',seconds:'08',date:'2027-03-28'};
 const ai={...film,track:'ai',genre:TRACKS.ai.genres[0]};
-const details={...fields,method:'人机协同主导',mainTools:'工具 A',directorClass:'教师',signatures:'小叶、小荷'};
+const details={...fields,method:'人机协同主导',mainTools:'工具 A',directorClass:'教师'};
+const marks=new Map([[0,{strokes:[[[33,50],[98,120],[400,28]]]}],[1,{strokes:[[[77,29],[250,80],[360,98]]]}]]);
+test('signature identity follows the source row even with duplicate names and reordered credits',()=>{
+  const same={...film,crew:film.crew.map(r=>({...r,name:film.leader}))};
+  assert.deepEqual(entryOrder(same,'1'),[1,0]);
+  assert.deepEqual(entryOrder(same,'0'),[0,1]);
+  assert.deepEqual(entryOrder(same,''),[]);
+  assert.deepEqual(entryOrder(same,'9'),[]);
+  assert.deepEqual(entryOrder({...film,leader:'小雨'},'2'),[2,0,1]);
+  assert.deepEqual(entryOrder({...film,crew:[]},'0'),[0]);
+  assert.equal(inkBounds([]),null);
+  assert.equal(inkBounds([[[1,1],[2,3]]]),null);
+  assert.equal(inkBounds([[[0,0],[NaN,10]]]),null);
+  assert.deepEqual(inkBounds(marks.get(0).strokes),{left:33,top:28,width:367,height:92});
+  assert.match(strokePath(marks.get(0).strokes[0]),/^M33 50C.*L400 28$/);
+  assert.equal(strokePath([[2,2],[77,44]]),'M2 2L77 44');
+});
+
+const streams=(doc,page)=>{
+  const content=doc.getPage(page).node.Contents();
+  return content.asArray?content.asArray().map(ref=>doc.context.lookup(ref)):[content];
+};
+const overlay=(doc,page)=>Buffer.from(PDFLib.decodePDFRawStream(streams(doc,page).at(-1)).decode()).toString();
+test('the original Word pages are preserved, with real vector strokes in director-first order',async()=>{
+  const original=await PDFLib.PDFDocument.load(readFileSync(new URL('../assets/pdf/entry-form.pdf',import.meta.url)));
+  assert.equal(original.getSubject(),DOCUMENTS.form.version);
+  assert.equal(original.getPageCount(),2);
+  assert.equal(streams(original,0).length,4);
+  const signed=await PDFLib.PDFDocument.load(await (await entryFile(ai,details,marks)).arrayBuffer());
+  assert.equal(signed.getPageCount(),2);
+  for(const page of [0,1]){
+    assert.deepEqual(signed.getPage(page).getSize(),{width:595.32,height:841.92});
+    const word=streams(original,page);
+    const output=streams(signed,page);
+    assert.equal(output.length,word.length+3);
+    for(const [i,s] of word.entries())assert.equal(Buffer.compare(output[i+1].getContents(),s.getContents()),0);
+  }
+  assert.match(overlay(signed,1),/77 29 m[\s\S]*360 98 l[\s\S]*33 50 m[\s\S]*400 28 l/);
+  const partFile=await entryFile(film,fields,new Map([[0,marks.get(0)]]));
+  const partial=await PDFLib.PDFDocument.load(await partFile.arrayBuffer());
+  assert.match(overlay(partial,1),/33 50 m/);
+  assert.doesNotMatch(overlay(partial,1),/77 29 m/);
+});
 test('formal entries list the director first without modifying the original project, crew or access',()=>{
   const copy=structuredClone(film);
   assert.equal(fields.director,'1');
@@ -44,13 +87,14 @@ test('formal entries list the director first without modifying the original proj
 test('main, AI and extended crew entry forms print as PDFs with suitable names',async()=>{
   const many={...film,crew:[...film.crew,...Array.from({length:27},(_,i)=>({name:'成员'+(i+3),className:'高一 1 班',role:'演员',email:''}))]};
   for(const [k,p,d] of [['main',film,fields],['ai',ai,details],['extended',many,fields]]){
-    const file=await entryFile(p,d);
+    const file=await entryFile(p,d,k==='ai'?marks:new Map());
     assert.equal(validateFile('priority',p.track,'form',file.name,file.size),'');
     assert.equal(file.type,'application/pdf');
     const bytes=new Uint8Array(await file.arrayBuffer());
     const doc=await PDFLib.PDFDocument.load(bytes);
     assert.match(doc.getTitle(),/作品登记表/);
-    if(k==='extended')assert.ok(doc.getPageCount()>1);
+    if(k==='extended')assert.ok(doc.getPageCount()>2);
+    else assert.equal(doc.getPageCount(),2);
     if(process.env.MF_PREVIEW)writeFileSync(join(process.env.MF_PREVIEW,'entry-'+k+'.pdf'),bytes);
   }
 });

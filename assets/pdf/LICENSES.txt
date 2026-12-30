@@ -52,5 +52,10 @@ SOFTWARE.
 
 Noto Sans SC Regular, copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
 Noto Sans Regular and Bold, copyright 2015 Google LLC and 2018 The Noto Project Authors.
+Noto Serif SC Regular, copyright 2017-2023 Adobe (http://www.adobe.com/).
+Noto Serif Regular, copyright 2015 Google LLC.
 These static font subsets are licensed under the SIL Open Font License 1.1, supplied in ../OFL.txt.
 The legacy registration.woff (Next Frame Sans Regular, a Noto Sans SC static subset) is retained for cached clients under the same license.
+
+entry-form.pdf is the festival's Word form exported as a PDF with its original
+embedded font subsets. The font files described above supply the filled fields.

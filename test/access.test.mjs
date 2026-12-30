@@ -24,7 +24,8 @@ const {state,canParticipate}=data;
 const pages=await import('../lib/pages.mjs');
 const {contactPage, contactList, loadContacts}=await import('../lib/contact.mjs');
 const {infoTip}=await import('../lib/info.mjs');
-const {STAGES}=await import('../lib/content.mjs');
+const {STAGES,RESOURCES,calendarUrl}=await import('../lib/content.mjs');
+const {announcements,community,invitation}=await import('../lib/notices.mjs');
 const {profilePage,profilePanel}=await import('../lib/profile.mjs');
 const {layouts}=await import('../lib/workroom.mjs');
 const {renderHeader,pageHeading}=await import('../lib/shell.mjs');
@@ -202,6 +203,42 @@ test('notices and community have separate active navigation entries and title-on
       assert.doesNotMatch(heading,/info-trigger|page-intro/);
     }
   }finally{document.documentElement=original}
+});
+test('the opening announcement and community have public guidance and no private contacts',()=>{
+  const article=announcements(),group=community();
+  for(const scene of [article,group]){
+    assert.doesNotMatch(scene,forbidden);
+    assert.doesNotMatch(scene,/@|mailto:|sharepoint\.com|undefined|<iframe|data-action="ms-/);
+    assert.ok(scene.includes('#/downloads?type=guides'));
+  }
+  assert.ok(article.includes('第二届微电影节正式启幕'));
+  for(const id of ['main','ai','showcase'])assert.ok(article.includes('#/register?track='+id));
+  for(const stage of STAGES.slice(2,4))assert.ok(article.includes(stage.compact));
+  for(const page of [article,home(),pages.downloads()])assert.ok(page.includes(calendarUrl));
+  assert.ok(article.includes('#/community'));
+  assert.ok(group.includes('#/contact'));
+  assert.ok(group.includes('data-action="copy-crew-post"'));
+  for(const language of [false,true]){
+    const text=invitation(language);
+    assert.ok(text.includes('https://cyx728.github.io/101ID-Microfilm/#/announcements'));
+    assert.doesNotMatch(text,/project=|login\.microsoft|@|access_token/i);
+    for(const stage of STAGES.slice(2,4))assert.ok(text.includes(stage.compact));
+    assert.match(text,language?/Golden Lotus/:/金荷奖/);
+  }
+});
+test('writing shortcuts only link to the matching film materials',()=>{
+  const before={...state};
+  try{
+    state.available=true;state.user=null;
+    for(const [i,kind] of ['rules','form','outline','process'].entries()){
+      const preview=pages.previewResource(RESOURCES.filter(r=>r.theme==='guide')[i]);
+      if(kind==='rules')assert.doesNotMatch(preview,/template=/);
+      else assert.ok(preview.includes('?track='+(kind==='process'?'ai':'main')+'&amp;template='+kind));
+    }
+    const visit=pages.registration(new URLSearchParams('template=form&track=main'));
+    assert.doesNotMatch(visit,forbidden);
+    assert.doesNotMatch(visit,/data-action="draft-material"/);
+  }finally{Object.assign(state,before)}
 });
 test('offline bundle contains no previous login methods',()=>{
   const bundle=readFileSync(new URL('../assets/offline.js',import.meta.url),'utf8');

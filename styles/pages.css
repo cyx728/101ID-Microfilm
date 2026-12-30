@@ -234,7 +234,11 @@ dialog.crew-dialog { width:min(730px,100% - 24px); }
 }
 .register-tail .help { margin-top:6px; }
 .register-tail .form-actions { flex-wrap:wrap; gap:12px; }
-.form-slot { display:grid; gap:12px; padding:16px 18px; border-radius:14px; background:var(--paper); }
+.form-slot { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:16px 18px; border-radius:14px; background:var(--paper); }
+.slot .btn,.entry-dialog .actions .btn { max-width:100%; white-space:normal; overflow-wrap:anywhere; text-align:center; }
+.slot .actions,.form-slot { min-width:0; }
+.entry-job { font-size:.94rem; margin-top:16px; color:var(--wine); }
+.entry-job progress { display:block; width:100%; height:8px; margin-top:8px; accent-color:var(--wine); }
 .form-slot .actions { gap:10px 18px; }
 .form-slot .text-link,.work-pdf { font-size:.86rem; }
 .signed-entry { position:relative; cursor:pointer; }
@@ -246,12 +250,75 @@ dialog.entry-dialog { width:min(730px,100% - 24px); }
 .entry-dialog .entry-time { display:grid; grid-template-columns:1fr 1fr 1.8fr; gap:12px; }
 .entry-dialog .stack-form > h3 { border-top:1px solid var(--border); padding-top:18px; margin:6px 0 -5px; font-size:1.15rem; }
 .entry-dialog fieldset { min-width:0; border:0; padding:0; }
+.entry-signatures legend { display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:3px 12px; width:100%; font-weight:600; padding:0; }
+.entry-signatures .help { margin:7px 0 13px; }
+.signature-summary { font-size:.88rem; font-weight:400; color:var(--muted); white-space:nowrap; }
+.signature-summary strong { color:var(--wine); font-variant-numeric:tabular-nums; }
+.signature-list { display:grid; grid-template-columns:minmax(0,1fr); gap:9px; }
+.signature-row {
+  border:1px solid var(--border); border-radius:16px; scroll-margin-block:14px;
+  background:color-mix(in srgb,var(--paper) 60%,transparent);
+}
+.signature-row:has([aria-expanded="true"]) { border-color:color-mix(in srgb,var(--wine) 55%,var(--border)); }
+.signature-row [data-sign-member] {
+  display:flex; width:100%; align-items:center; gap:12px; padding:13px 15px;
+  text-align:left; border-radius:15px; min-height:68px;
+}
+.signature-number {
+  flex:none; display:grid; place-items:center; width:32px; height:32px; border-radius:50%;
+  background:color-mix(in srgb,var(--wine) 8%,transparent); color:var(--wine); font-variant-numeric:tabular-nums;
+}
+.signature-person { display:grid; gap:1px; min-width:0; flex:1; overflow-wrap:anywhere; line-height:1.5; }
+.signature-person > span { font-size:.85rem; color:var(--muted); }
+.signature-preview { display:flex; align-items:center; justify-content:center; width:min(22%,118px); min-width:0; }
+.signature-sample,.signature-pad { display:block; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:4; }
+.signature-sample { width:100%; height:39px; }
+.signature-sample path { vector-effect:non-scaling-stroke; stroke-width:1.5; }
+.signature-text { font-family:var(--serif); line-height:1.4; overflow-wrap:anywhere; }
+.signature-cta { display:flex; gap:6px; align-items:center; color:var(--wine); font-weight:550; font-size:.89rem; }
+.signature-cta .icon { flex:none; }
+.signature-row [data-sign-member]:hover .signature-cta { text-decoration:underline; text-underline-offset:4px; }
+.signature-edit { display:grid; gap:13px; border-top:1px solid var(--border); padding:14px; }
+.signature-tools,.signature-actions,.signature-corrections { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.signature-tools { justify-content:space-between; }
+.signature-mode { display:flex; padding:3px; background:color-mix(in srgb,var(--ink) 7%,transparent); border-radius:40px; }
+.signature-mode button,.signature-corrections button,.signature-remove { min-height:35px; font-size:.89rem; font-weight:550; }
+.signature-mode button { border-radius:40px; padding:5px 13px; }
+.signature-mode button[aria-pressed="true"] { color:var(--ink); background:var(--panel,#fff); box-shadow:0 1px 5px #3619041a; }
+.signature-corrections button,.signature-remove { padding:4px; color:var(--wine); }
+.signature-paper {
+  position:relative; border-radius:12px; background:#fffefb; border:1px solid #d9d4ce;
+  color:#161b29; isolation:isolate; overflow:hidden; -webkit-user-select:none; user-select:none;
+}
+.signature-paper::before { content:""; position:absolute; left:5%; right:5%; bottom:21%; border-bottom:1px dashed #d5c9bf; }
+.signature-hint { position:absolute; inset:0; display:grid; place-items:center; padding:0 12px; text-align:center; font-size:.93rem; color:#72685f; }
+.signature-paper:has(path) .signature-hint { display:none; }
+.signature-pad {
+  position:relative; width:100%; aspect-ratio:600/210; cursor:crosshair;
+  touch-action:none; -webkit-touch-callout:none;
+}
+.signature-pad path { pointer-events:none; }
+.signature-actions { justify-content:flex-end; }
+.signature-actions .signature-remove { margin-right:auto; }
+@media(max-width:540px) {
+  .signature-row [data-sign-member] { padding:11px; gap:9px; }
+  .signature-row.is-signed .signature-number { display:none; }
+  .signature-edit { padding:10px; gap:10px; }
+  .signature-mode button { padding:5px 10px; }
+  .signature-tools,.signature-actions,.signature-corrections { gap:6px; }
+  .signature-cta { max-width:35%; line-height:1.35; }
+  .signature-cta .icon { display:none; }
+  .signature-actions .btn { padding-inline:13px; }
+  .signature-hint { font-size:.88rem; }
+}
 .entry-contacts,.registration-templates { border-top:1px solid var(--border); padding-top:14px; }
 .registration-templates { margin-top:18px; }
 .entry-contacts summary,.registration-templates summary { cursor:pointer; color:var(--wine); font-weight:550; }
 .entry-contacts .field,.registration-templates :is(.help,.text-link) { margin-top:12px; }
 .entry-contacts .field { overflow-wrap:anywhere; }
 .registration-templates .text-link { display:flex; text-align:left; }
+.template-shortcut { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding-bottom:16px; border-bottom:1px solid var(--border); }
+.template-shortcut .btn { white-space:normal; text-align:center; max-width:100%; }
 .material-tools { margin:10px 0 14px; gap:10px 18px; }
 .outline-choice { margin:12px 0; }
 .material-tools .text-link,.track-info .guide-link .text-link { font-size:.88rem; }
@@ -290,6 +357,13 @@ dialog.entry-dialog { width:min(730px,100% - 24px); }
 .requirements li,.dates-panel h3 { display:flex; align-items:center; gap:9px; }
 .requirements li { font-size:.87rem; }
 .requirements svg,.dates-panel h3 svg { color:var(--red); }
+.requirements.round-files { gap:0; }
+.round-files > li { align-items:flex-start; padding:13px 0; }
+.round-files > li + li { border-top:1px solid var(--border); }
+.round-files > li > svg { margin-top:4px; }
+.round-files strong { display:block; font-size:.97rem; margin-bottom:4px; }
+.round-files .material-list { display:flex; flex-wrap:wrap; gap:3px 0; }
+.material-list > span:not(:last-child)::after { content:"/"; color:var(--muted); margin-inline:8px; }
 .dates-panel a { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:16px 0; border-bottom:1px solid var(--border); }
 .dates-panel a div { display:flex; justify-content:space-between; align-items:center; gap:10px; flex:1; }
 .dates-panel a span { font-size:.87rem; color:var(--muted); }
