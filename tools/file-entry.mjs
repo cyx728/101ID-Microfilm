@@ -9,6 +9,7 @@ import bold from '../assets/pdf/en-sans-bold.woff';
 import { setLocalPrintAssets } from '../lib/form-pdf.mjs';
 import outline from '../assets/resources/outline-guide.docx';
 import ai from '../assets/resources/ai-guide.docx';
+import entry from '../assets/resources/entry-form.docx';
 import dates from '../assets/resources/festival.ics';
 import lotus from '../assets/resources/golden-lotus.png';
 import schoolDark from '../assets/resources/school-dark.png';
@@ -20,7 +21,7 @@ import poster from '../assets/resources/the-next-frame.jpg';
 // A file URL is an opaque origin in Chromium, so its download attribute may be ignored.
 // Create a blob only when the user asks to save an explicitly listed public resource.
 const library = new Map([
-  ['outline-guide.docx',outline], ['ai-guide.docx',ai],
+  ['outline-guide.docx',outline], ['ai-guide.docx',ai], ['entry-form.docx',entry],
   ['festival.ics',dates], ['golden-lotus.png',lotus], ['the-next-frame.jpg',poster],
   ['school-dark.png',schoolDark], ['school-light.png',schoolLight],
   ['iec-dark.png',iecDark], ['iec-light.png',iecLight]

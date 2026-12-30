@@ -280,7 +280,8 @@ test('submission controls stay visible and follow per-film delivered receipts an
   state.selected='A';
   time=at('2027-03-29T23:59:59.999');check(2,false);check(3,true);
   time++;check(2,true);check(3,false);check(4,true);
-  time=at('2027-05-14T23:59:59.999');check(3,false);
+  time=at('2027-05-15T00:00:00.000');check(3,false);
+  time=at('2027-05-21T23:59:59.999');check(3,false);
   time++;check(2,true);check(3,true);check(4,true);
   check(0,false);check(1,false);
 });
@@ -315,7 +316,7 @@ test('studio stacks all film timelines in one scrollable list with independent t
   const empty=chalkboard();
   assert.doesNotMatch(empty,/class="chalk-lines" tabindex/);
   assert.match(empty,/首轮准备[\s\S]*第二轮准备/);
-  assert.match(empty,/03\.29[\s\S]*05\.14/);
+  assert.match(empty,/03\.29[\s\S]*05\.21/);
   assert.ok(empty.includes('#/stage/regular?task=finalcut'));
   const films=['A','B','C','D','E'].map(film);
   films[0].receipts.push({stage:'prepare',delivery:{state:'queued'}});
