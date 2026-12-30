@@ -711,6 +711,17 @@ progress::-moz-progress-bar { background:var(--wine); }
 .batch-item input[type=number] { width:86px; padding-inline:10px; }
 .batch-item input:disabled { opacity:.38; }
 .batch-tools select { max-width:145px; }
+.batch-tools.batch-art-filters { display:grid; grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr)); gap:8px; }
+.batch-tools.batch-art-filters select { max-width:none; }
+.batch-art-actions,.batch-quantity { display:flex; align-items:center; flex-wrap:wrap; gap:10px 16px; }
+.batch-quantity { background:var(--paper); padding:12px; border-radius:12px; margin-bottom:12px; }
+.batch-quantity label { display:flex; align-items:center; gap:10px; font-weight:600; }
+.batch-quantity input[type=number] { width:86px; }
+.batch-editor .text-link:disabled { cursor:default; opacity:.45; }
+@media(max-width:1050px) {
+  .batch-tools.batch-art-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .batch-art-filters [data-find-art] { grid-column:1/-1; }
+}
 .batch-preview { max-height:24vh; line-height:1.85; padding:14px; border:1px solid var(--line); border-radius:12px; }
 .sticker-desk [data-review] summary { cursor:pointer; margin-bottom:8px; }
 @media(max-width:800px){
