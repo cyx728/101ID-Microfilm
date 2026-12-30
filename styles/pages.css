@@ -244,18 +244,30 @@ dialog.entry-dialog { width:min(730px,100% - 24px); }
 .entry-heading { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px 16px; overflow-wrap:anywhere; }
 .entry-heading strong { color:var(--ink); }
 .entry-dialog .entry-time { display:grid; grid-template-columns:1fr 1fr 1.8fr; gap:12px; }
-.entry-dialog h3 { border-top:1px solid var(--line); padding-top:18px; margin:6px 0 -5px; font-size:1.15rem; }
+.entry-dialog .stack-form > h3 { border-top:1px solid var(--border); padding-top:18px; margin:6px 0 -5px; font-size:1.15rem; }
 .entry-dialog fieldset { min-width:0; border:0; padding:0; }
-.entry-work { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-.entry-work .field { grid-column:1/-1; }
-.entry-work legend { margin-bottom:10px; }
+.entry-contacts,.registration-templates { border-top:1px solid var(--border); padding-top:14px; }
+.registration-templates { margin-top:18px; }
+.entry-contacts summary,.registration-templates summary { cursor:pointer; color:var(--wine); font-weight:550; }
+.entry-contacts .field,.registration-templates :is(.help,.text-link) { margin-top:12px; }
+.entry-contacts .field { overflow-wrap:anywhere; }
+.registration-templates .text-link { display:flex; text-align:left; }
+.material-tools { margin:10px 0 14px; gap:10px 18px; }
+.outline-choice { margin:12px 0; }
+.material-tools .text-link,.track-info .guide-link .text-link { font-size:.88rem; }
+.material-dialog .material-clip { margin:6px 0 0; border-top:1px solid var(--border); padding-top:14px; }
+.material-clip legend { width:100%; font-size:1.15rem; font-weight:600; color:var(--ink); }
+.material-clip [data-number] { color:var(--wine); font-variant-numeric:tabular-nums; }
+.material-clip [data-remove-clip] { justify-self:end; }
+.material-lead { color:var(--muted); overflow-wrap:anywhere; }
+.material-lead strong { color:var(--ink); margin-left:8px; }
 .entry-dialog ol { padding-left:1.5em; font-size:.93rem; line-height:1.65; }
 .entry-dialog li+li { margin-top:6px; }
 .entry-dialog input,.entry-dialog select,.entry-dialog textarea { min-width:0; max-width:100%; }
 .entry-dialog .two-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
 @media(max-width:600px) {
   .entry-dialog .modal-content { padding:26px 18px; }
-  .entry-dialog .two-fields,.entry-work { grid-template-columns:minmax(0,1fr); }
+  .entry-dialog .two-fields { grid-template-columns:minmax(0,1fr); }
   .entry-dialog .entry-time { grid-template-columns:1fr 1fr; }
   .entry-dialog .entry-time .field:last-child { grid-column:1/-1; }
 }

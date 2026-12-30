@@ -122,7 +122,7 @@ const submit=(all,p,stage,fileCount=0,checked=[])=>{
 };
 const collected=all=>collectionOf(all).filter(c=>!c.art.animated);
 test('each film earns 52 credits and the fourth fills the 205-still album before conversion',()=>{
-  for(const intent of [false,true])for(const firstStage of ['launch','prepare'])for(const fileCount of [1,3]){
+  for(const intent of [false,true])for(const firstStage of ['launch','prepare'])for(const fileCount of [1,2,3,4]){
     const all=[work(),work()];
     for(const [n,p] of all.entries()){
       if(intent)assert.equal(submit(all,p,'registration').illustrations.length,1);

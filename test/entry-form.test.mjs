@@ -3,17 +3,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {writeFileSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {entryFile,entryIssue,defaults,entryCrew,entryName} from '../lib/entry-form.mjs';
-import {TRACKS,validateFile,submissionTimes,submissionBlock} from '../lib/rules.mjs';
-import {RESOURCES,STAGES} from '../lib/content.mjs';
+import {randomUUID,createHash} from 'node:crypto';
+import {entryFile,entryIssue,defaults,entryCrew,entryName,pledges} from '../lib/entry-form.mjs';
+import {materialFile,processDefaults} from '../lib/material-form.mjs';
+import {TRACKS,validateFile,submissionTimes,submissionBlock,validateMaterials,pullFromPriority,slots} from '../lib/rules.mjs';
+import {RESOURCES,STAGES,DOCUMENTS,resourceName,resourceUrl} from '../lib/content.mjs';
+import {EVENT,readEnvelope} from '../lib/envelope.mjs';
+import {read,store} from '../lib/browser.mjs';
 
 const film={title:'雨后的荷塘',titleZh:'雨后的荷塘',titleEn:'After the Rain',track:'main',genre:TRACKS.main.genres[0],
   leader:'小叶',contact:'',purpose:'direct',round:'priority',description:'记录雨后校园里一只蜻蜓的旅程。',
   crew:[{name:'小叶',className:'高一 1 班',role:'录音',email:''},{name:'小荷',className:'高二 2 班',role:'导演、编剧',email:''}]};
 const fields={...defaults(film),minutes:'5',seconds:'08',date:'2027-03-28'};
 const ai={...film,track:'ai',genre:TRACKS.ai.genres[0]};
-const details={...fields,method:'人机协同主导',mainTools:'工具 A',tool1:'工具 A',prompt:'雨水落在新荷上',effect:'呈现清晨的光影',
-  step1:'on',intervention:'调整分镜节奏，重绘荷叶边缘。',sources:'团队拍摄的参考图和原创录音。',signatures:'小叶、小荷'};
+const details={...fields,method:'人机协同主导',mainTools:'工具 A',directorClass:'教师',signatures:'小叶、小荷'};
 test('formal entries list the director first without modifying the original project, crew or access',()=>{
   const copy=structuredClone(film);
   assert.equal(fields.director,'1');
@@ -31,11 +34,14 @@ test('formal entries list the director first without modifying the original proj
   }
   assert.ok(entryIssue(ai,fields));
   assert.equal(entryIssue(ai,details),'');
-  for(const [k,v] of Object.entries({method:'',mainTools:'',tool1:'',prompt:'',effect:'',sources:'',intervention:'字'.repeat(101)})){
+  assert.equal(entryCrew(ai,{...details,'contact-0':'校内分机 101'})[1].email,'校内分机 101');
+  assert.equal(entryCrew(ai,details)[0].className,'教师');
+  assert.match(pledges[3],/学生或教师/);
+  for(const [k,v] of Object.entries({method:'',mainTools:'',summary:'  '})){
     assert.ok(entryIssue(ai,{...details,[k]:v}),k);
   }
 });
-test('new form, AI statement and extended crew print as PDFs with suitable names',async()=>{
+test('main, AI and extended crew entry forms print as PDFs with suitable names',async()=>{
   const many={...film,crew:[...film.crew,...Array.from({length:27},(_,i)=>({name:'成员'+(i+3),className:'高一 1 班',role:'演员',email:''}))]};
   for(const [k,p,d] of [['main',film,fields],['ai',ai,details],['extended',many,fields]]){
     const file=await entryFile(p,d);
@@ -57,6 +63,88 @@ test('Beijing deadline, calendar and Word resource agree with the revised regist
   assert.equal(STAGES[3].compact,'2027.05.21');
   const calendar=readFileSync(new URL('../assets/resources/festival.ics',import.meta.url),'utf8');
   assert.match(calendar,/DTSTART;VALUE=DATE:20270521\r?\nDTEND;VALUE=DATE:20270522/);
-  const entry=RESOURCES.find(r=>r.entry);
-  assert.equal(readFileSync(new URL('../assets/resources/'+entry.path,import.meta.url)).toString('ascii',0,2),'PK');
+  assert.equal(submissionTimes.regularStart,Date.parse('2027-03-30T00:00:00+08:00'));
+  assert.equal(RESOURCES.filter(r=>r.theme==='guide').length,4);
+  assert.equal(RESOURCES.find(r=>r.entry).name,'作品登记表');
+  const offline=readFileSync(new URL('../tools/file-entry.mjs',import.meta.url),'utf8');
+  for(const doc of Object.values(DOCUMENTS)){
+    const bytes=readFileSync(new URL('../assets/resources/'+doc.path,import.meta.url));
+    assert.equal(bytes.toString('ascii',0,2),'PK');
+    assert.equal((bytes.length/1024).toFixed(1)+' KB',doc.weight);
+    assert.ok(resourceUrl(doc).endsWith('?v='+createHash('sha256').update(bytes).digest('hex').slice(0,10)));
+    assert.ok(offline.includes("['"+doc.path+"'"));
+    assert.ok(resourceName(doc).endsWith('.docx'));
+  }
+});
+test('outline and repeatable AI scene records download as separate submission-ready PDFs',async()=>{
+  const legacy=processDefaults(ai,{prompt:'雨水落在新荷上',mainTools:'工具 A',tool1:'工具 A',intervention:'补画倒影'});
+  assert.equal(legacy.clips[0].input,'雨水落在新荷上');
+  assert.equal(legacy.tools,'工具 A');
+  const scene={position:'00:12',purpose:'呈现清晨的光影',input:'雨水落在新荷上',selection:'选用了第二版。',
+    changes:'调整分镜节奏，重绘荷叶边缘。',result:'镜头衔接更自然。'};
+  const processData={author:'剧组',intent:'**雨后**的校园',tools:'工具 A 用于分镜',clips:[scene,{...scene,position:'00:32',result:'第二个镜头'}],
+    sources:'团队拍摄的参考图和原创录音。',credits:'小荷导演，小叶负责录音。'};
+  const outline={duration:'6 分',logline:'蜻蜓落到荷叶上。',motivation:'校园观察',setting:'清晨的荷塘',opening:'先听到雨声。',
+    development:'跟随蜻蜓飞往荷塘。',ending:'停在叶片上。',design:'以环境声为主。',plan:'小叶采集雨声。'};
+  for(const [kind,p,data] of [['process',ai,processData],['outline',film,outline]]){
+    const file=await materialFile(p,kind,data);
+    assert.equal(file.type,'application/pdf');
+    assert.equal(validateFile('regular',p.track,kind,file.name,file.size),'');
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    const doc=await PDFLib.PDFDocument.load(bytes);
+    assert.match(doc.getTitle(),kind==='process'?/AI 创作过程说明/:/作品大纲/);
+    if(process.env.MF_PREVIEW)writeFileSync(join(process.env.MF_PREVIEW,kind+'.pdf'),bytes);
+  }
+  await assert.rejects(materialFile(film,'outline',{duration:'2 分钟'}),/创作内容/);
+  await assert.rejects(materialFile(film,'process',processData),/不接收/);
+});
+test('registration drafts follow the new film ID within the same account without copying signatures',async t=>{
+  globalThis.location=new URL('https://example.invalid/');
+  globalThis.document={baseURI:location.href,querySelector:()=>null};
+  t.after(()=>{delete globalThis.location;delete globalThis.document});
+  const {bindTemplateDrafts,templateKey}=await import('../lib/progress.mjs');
+  const {state}=await import('../lib/data.mjs');
+  state.user={id:randomUUID()};
+  t.after(()=>{state.user=null});
+  const id=randomUUID(),saved={...ai,id};
+  const initial=templateKey(ai,'form','priority');
+  store(initial,{fields:{minutes:'5',signatures:'private'}},true);
+  store(templateKey(ai,'outline'),{logline:'A wet summer day'},true);
+  store(templateKey(ai,'process'),{clips:[{position:'00:15'}]},true);
+  const user=state.user;
+  state.user={id:randomUUID()};
+  bindTemplateDrafts(ai,id);
+  assert.equal(read(templateKey(saved,'outline'),null,true),null);
+  state.user=user;
+  bindTemplateDrafts(ai,id);
+  assert.equal(read(initial,null,true),null);
+  assert.deepEqual(read(templateKey(saved,'form','priority'),null,true).fields,{minutes:'5'});
+  assert.equal(read(templateKey(saved,'form','regular'),null,true),null);
+  assert.equal(read(templateKey(saved,'outline'),null,true).logline,'A wet summer day');
+  assert.equal(read(templateKey(saved,'process'),null,true).clips[0].position,'00:15');
+});
+test('both rounds keep the outline optional, preserve the AI requirement and accept four-file deliveries',()=>{
+  const now='2027-03-27T08:00:00.000Z',principal={id:randomUUID(),email:'director@beijing101id.com'};
+  for(const p of [film,ai]){
+    const files=slots('priority',p.track).map(({kind})=>({kind,id:randomUUID(),item:randomUUID(),stage:'priority',createdAt:now,
+      name:kind+(kind==='film'?'.mp4':'.pdf'),size:500,hash:'mock'}));
+    const core=files.filter(f=>f.kind!=='outline');
+    const receipt={stage:'priority',id:randomUUID(),fileIds:core.map(f=>f.id)};
+    const project={...p,steps:{},files,receipts:[receipt]};
+    for(const selected of [core,files]){
+      const body={fileIds:selected.map(f=>f.id),confirmed:true};
+      assert.equal(validateMaterials(project,'priority',body),'');
+      const msg={schema:EVENT,id:randomUUID(),project:randomUUID(),submittedAt:now,revision:1,stage:'priority',
+        author:{id:principal.id,mail:principal.email},snapshot:p,checked:[],confirmed:true,files:selected};
+      assert.equal(readEnvelope(msg,principal).files.length,selected.length);
+    }
+    const {refs}=pullFromPriority(project,receipt.id,false,now);
+    assert.equal(refs.outline,undefined);
+    assert.equal(validateMaterials({...project,regularRefs:refs},'regular',{fileIds:receipt.fileIds,confirmed:true}),'');
+    if(p.track==='ai'){
+      assert.equal(files.length,4);
+      const missing=files.filter(f=>f.kind!=='process');
+      assert.match(validateMaterials({...project,files:missing},'priority',{fileIds:missing.map(f=>f.id),confirmed:true}),/AI 创作过程说明/);
+    }
+  }
 });
