@@ -238,7 +238,7 @@ function tenantMock(t){
         assert.ok(who);fetchFile(u,ref,true);
         const permission=uuid();grants.push({ref,user:who.id,mail:recipient,role,permission});return {user:principal(who).user,mail:recipient,permission};
       },
-      mail:async(to,subject,text,json,pdf)=>messages.push({to,subject,text,json,pdfHeader:pdf?Buffer.from(pdf.subarray(0,5)).toString():'',
+      mail:async(to,subject,text,json,pdf,routing)=>messages.push({to,subject,text,json,routing,pdfHeader:pdf?Buffer.from(pdf.subarray(0,5)).toString():'',
         hasCover:!!(pdf&&receiptStill(json)&&Buffer.from(pdf).includes(readFileSync(new URL('../'+receiptStill(json).thumb,import.meta.url))))}),
       call:async(path,{method,body,missing,headers}={})=>{
         if(path.startsWith("/me/drive/search(q='MF2Crew2027')?")){
@@ -332,7 +332,12 @@ test('a saved team links one isolated read-only summary to each school account, 
   await a.studio.deliver(entry.event);
   await a.studio.creditTail;
   assert.equal(messages.length,1);
-  assert.equal(messages[0].to,o.u.schoolEmail);
+  assert.equal(messages[0].to,a.u.schoolEmail);
+  assert.equal(messages[0].pdfHeader,'%PDF-');
+  assert.equal(messages[0].json.stageId,'registration');
+  assert.equal(messages[0].json.delivery.state,'mailed');
+  assert.equal(messages[0].routing.to,a.u.schoolEmail);
+  assert.ok(!messages[0].routing.bcc.includes('microfilm@beijing101id.com'));
   assert.ok((await discoverCredits(b.studio)).films[0].stages.registration);
   assert.equal(project().registrations[0].snapshot.crew.length,4);
   await a.studio.project({...info,revision:project().revision,crew:[{...crew[2],role:'剪辑'}],title:'改名'},entry.id,{crewOnly:true});
@@ -639,7 +644,12 @@ test('send flow shares only the submitted subtree, never drafts or the portfolio
   const record=await a.studio.deliver(event);
   assert.equal(record.delivery.state,'mailed');assert.equal(messages.length,1);
   assert.ok(messages[0].text.includes(record.delivery.ticket));
-  assert.ok(!messages[0].text.includes(details().title));assert.equal(messages[0].to,o.u.schoolEmail);
+  assert.ok(!messages[0].text.includes(details().title));assert.equal(messages[0].to,a.u.schoolEmail);
+  assert.equal(messages[0].pdfHeader,'%PDF-');
+  assert.equal(messages[0].json.stageId,'registration');
+  assert.equal(messages[0].json.delivery.state,'mailed');
+  assert.equal(messages[0].routing.to,a.u.schoolEmail);
+  assert.ok(!messages[0].routing.bcc.includes('microfilm@beijing101id.com'));
   await assert.rejects(o.graph.get(pointer(a.studio.meta)),{status:403});
   await assert.rejects(o.graph.get(await a.studio.files()),{status:403});
   const ref=parseTicket(record.delivery.ticket).ref;
