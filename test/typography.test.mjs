@@ -12,7 +12,8 @@ test('site uses four local families, gives Latin priority and covers fixed publi
   assert.deepEqual(families,['Noto Sans','Noto Sans SC','Noto Serif','Noto Serif SC']);
   assert.match(base,/--sans:\s*"Noto Sans","Noto Sans SC",sans-serif/);
   assert.match(base,/--serif:\s*"Noto Serif","Noto Serif SC",serif/);
-  const copy=['index.html','assets/trailer.vtt',...names('lib').map(f=>'lib/'+f),...names('styles').map(f=>'styles/'+f)]
+  const copy=['index.html',...names('assets').filter(f=>f.endsWith('.vtt')).map(f=>'assets/'+f),
+    ...names('lib').map(f=>'lib/'+f),...names('styles').map(f=>'styles/'+f)]
     .map(f=>read(f)).join('\n');
   assert.doesNotMatch(copy,/\u3000|&#(?:12288|[xX]3000);|\u00b7|&middot;|&#183;|\b(?:Georgia|KaiTi|Consolas|monospace|Helvetica|system-ui)\b/);
   const han=new Set(copy.match(/\p{Script=Han}/gu));

@@ -2,7 +2,7 @@
 import fontRules from '../styles/fonts.css';
 import sansUI from '../assets/fonts/zh-sans-ui.woff2';
 import serifUI from '../assets/fonts/zh-serif-ui.woff2';
-import captions from '../assets/trailer.vtt';
+import { setLocalTrailerTracks } from '../lib/trailers.mjs';
 import zh from '../assets/pdf/zh-sans-regular.woff';
 import en from '../assets/pdf/en-sans-regular.woff';
 import bold from '../assets/pdf/en-sans-bold.woff';
@@ -61,5 +61,5 @@ fonts.textContent=fontRules.replace(/@font-face\s*\{[^{}]*\}/g,rule=>{
 document.head.append(fonts);
 const marker = document.querySelector('meta[name="festival-service"]');
 marker.content = 'static';
-marker.dataset.captions = URL.createObjectURL(new Blob([captions], { type:'text/vtt' }));
+setLocalTrailerTracks(name => require('../assets/' + name + '.vtt'));
 import('../lib/app.mjs');
